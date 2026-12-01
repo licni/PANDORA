@@ -126,6 +126,8 @@ PROGS.sky = {
 fn vert(a: VIn) -> VOut { var o: VOut; o.clip = fsPos(a.vid); o.clip.z = select(1.0, 0.0, REVZ > 0.5); o.uv = fsUV(a.vid); return o; }
 fn frag(v: VOut) -> vec4f {
   let rd: vec3f = viewRay(suv(v.clip.xy));
+  // 相機在水下：看不到地形的方向只剩水中散射（越往下越暗）
+  if (g.water.w > 0.5) { return vec4f(uwScatter(rd, 4000.0, g.cam.y - g.water.z), 1.0); }
   var c: vec3f = skyCol(rd);
   let dark: f32 = sstep(0.06, 0.004, luma(c));
   if (rd.y > -0.05) {

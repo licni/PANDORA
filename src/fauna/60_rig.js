@@ -84,7 +84,7 @@ class CB {
       let p = lerp3(a.p, b.p, v);
       if (o.billow) p = add(p, scl(o.billow, Math.sin(Math.PI * v) * Math.sin(Math.PI * u)));
       if (o.scallop) p = lerp3(p, a.p, o.scallop * Math.pow(Math.sin(Math.PI * (u * o.scN % 1)), 2) * v * v);
-      const jw = v < .5 || !PB ? a : b;
+      const jw = v < .5 || !PB || b.j[0] === undefined ? a : b;
       g.vert(p, null, [u, v], o.col ? o.col(u, v) : [0, 0, 0, 1], o.aux ? o.aux(u, v) : [11, 0, u, v], jw.j, jw.w);
     }
     const R = nu + 1;

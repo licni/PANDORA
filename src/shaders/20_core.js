@@ -106,14 +106,14 @@ fn fogCol(rd: vec3f) -> vec3f { let h: vec3f = skyCol(vec3f(rd.x, max(rd.y, 0.02
   let m: f32 = pow(max(dot(rd, g.sun.xyz), 0.0), 8.0) * g.fogC.w;
   return mix(h, g.fogC.rgb, 0.25) + g.sunC.rgb * m * 0.06; }
 // 水下：沿視線的衰減與散射（延續 Ocean 的水下光學模型）
-const WSIG: vec3f = vec3f(0.070, 0.024, 0.017);
-const WKD: vec3f = vec3f(0.050, 0.020, 0.014);
+const WSIG: vec3f = vec3f(0.052, 0.017, 0.0115);
+const WKD: vec3f = vec3f(0.075, 0.032, 0.021);
 fn waterTint() -> vec3f { return vec3f(0.05, 0.30, 0.48); }
 fn uwScatter(rd: vec3f, d: f32, camY: f32) -> vec3f {
   let a: vec3f = max(WSIG - WKD * rd.y, vec3f(0.002)); let I: vec3f = (1.0 - exp(-a * d)) / a;
   let cy: f32 = min(camY, 0.0); let mu: f32 = max(dot(rd, g.sun.xyz), 0.0);
   let lightIn: vec3f = (g.sunC.rgb * max(g.sun.y, 0.0) + g.amb.rgb * 1.4 + g.moonC.rgb * 0.5);
-  return lightIn * waterTint() * WSIG * I * exp(WKD * cy) * (0.3 + 0.6 * pow(mu, 6.0));
+  return lightIn * waterTint() * WSIG * I * exp(WKD * cy) * (0.2 + 0.5 * pow(mu, 6.0));
 }
 // 把場景顏色套上霧（空中）或水下散射（相機在水下）
 fn applyFog(c: vec3f, wp: vec3f) -> vec3f {

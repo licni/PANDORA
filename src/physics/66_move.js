@@ -98,8 +98,13 @@ const Move = {
   swim(e, sp, dt, air) {
     const mv = sp.mv, s = e.scale, I = e.in;
     const d = I.dir && len(I.dir) > .01 ? norm(I.dir) : fwdOf(e.yaw, e.pitch);
-    const wantYaw = Math.atan2(d[0], d[2]), wantPitch = clamp(Math.asin(clamp(d[1], -1, 1)) + (I.up || 0) * .5, -1.1, 1.1);
-    const tr = mv.turn * dt * (1 + (I.speed > 0 ? 0 : .3)), dy = wrapPi(wantYaw - e.yaw), turn = clamp(dy, -tr, tr);
+    let wantYaw = Math.atan2(d[0], d[2]); const wantPitch = clamp(Math.asin(clamp(d[1], -1, 1)) + (I.up || 0) * .5, -1.1, 1.1);
+    // 大型海洋生物：前方水太淺就轉向較深的一側（避免擱淺）
+    if (!air && sp.size * s > 8) {
+      const L = sp.size * s * .7, need = sp.size * s * .3 + 2, dep = a => { const x = e.pos[0] + Math.sin(e.yaw + a) * L, z = e.pos[2] + Math.cos(e.yaw + a) * L; return Water.levelAt(x, z) - heightAt(x, z); };
+      if (dep(0) < need) { const l = dep(.7), r = dep(-.7); wantYaw = e.yaw + (l > r ? 1.2 : -1.2); e.shallow = true; } else e.shallow = false;
+    }
+    const tr = mv.turn * dt * (1 + (I.speed > 0 ? 0 : .3)) * (e.shallow ? 2.5 : 1), dy = wrapPi(wantYaw - e.yaw), turn = clamp(dy, -tr, tr);
     e.yaw = wrapPi(e.yaw + turn); e.turnRate = damp(e.turnRate || 0, turn / dt, 3, dt);
     e.pitch = damp(e.pitch, wantPitch, mv.turn * 2, dt); e.roll = damp(e.roll, clamp(-e.turnRate * .6, -.5, .5), 2, dt);
     const tgt = clamp(I.speed === undefined ? mv.cruise : I.speed, 0, mv.max * (I.boost ? 1 : .75));

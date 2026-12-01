@@ -141,7 +141,7 @@ const Player = {
     if (this.avatar && this.avatar !== e) this.releaseAvatar();
     this.avatar = e; this.prev = null; this.setMode('avatar');
     e.ai = false; e.state = 'player'; e.in = { dir: fwdOf(e.yaw), speed: 0, up: 0 };
-    const s = e.sp.size * e.scale; Cam.distT = s * 1.6 + 3; Cam.dist = Cam.distT;
+    const s = e.sp.size * e.scale; Cam.distT = s * (e.sp.loco === 'swim' ? .9 : 1.6) + 3; Cam.dist = Cam.distT;
     Cam.yaw = e.yaw + Math.PI;
     UI.toast('化身：' + e.sp.name + '（再按 R 不瞄準生物即可返回）');
   },

@@ -76,7 +76,7 @@ const Fauna = {
     const cv = POI.canyonView; for (let i = 0; i < 3; i++) { const x = cv[0] + R(-25, 25), z = cv[2] + R(-10, 20); this.spawn('vaerun', [x, heightAt(x, z) + 1, z], { perched: true, home: [x, 0, z] }); }
     // 全域巨獸
     for (let i = 0; i < 3; i++) { const C = POI.islandCenter; this.spawn('veltharon', [C[0] + R(-900, 900), R(800, 1300), C[2] + R(-900, 900)], { global: true, home: C.slice() }); }
-    for (let i = 0; i < 3; i++) this.spawn('veilkhar', [-1900 - i * 450, -38, 200 + i * 500], { global: true });
+    for (let i = 0; i < 3; i++) { const p = this.habitatPoint('ocean', [-2500 - i * 300, 0, -300 + i * 500], 0, 500) || [-2900, -45, 200 + i * 400]; this.spawn('veilkhar', p, { global: true }); }
     for (let i = 0; i < 2; i++) this.spawn('nimbora', [POI.islandCenter[0] + (i ? 900 : -900), 420, POI.islandCenter[2] + (i ? 300 : -400)], { global: true });
   },
   // 每秒：維持族群數量、回收遠方個體
@@ -111,7 +111,7 @@ const Fauna = {
   think(e, dt) {
     const sp = e.sp, I = e.in, mv = sp.mv, s = e.scale, night = Sky.night, rain = Sky.wCur.rain;
     e.stT -= dt; e.cool = Math.max(0, e.cool - dt);
-    const goTo = (p, speed) => { const d = sub(p, e.pos); const l = len(d); I.dir = l > .01 ? scl(d, 1 / l) : [0, 0, 0]; I.speed = speed; return l; };
+    const goTo = (p, speed) => { if (!p) { I.speed = 0; e.stT = Math.min(e.stT, 0); return 0; } const d = sub(p, e.pos); const l = len(d); I.dir = l > .01 ? scl(d, 1 / l) : [0, 0, 0]; I.speed = speed; return l; };
     switch (sp.ai) {
       case 'herd': {
         const g = e.group, th = this.threatsNear(e, 70 * Math.sqrt(s));

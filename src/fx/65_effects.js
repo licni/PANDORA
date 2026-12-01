@@ -54,12 +54,12 @@ fn vert(a: VIn) -> VOut {
   var p: vec3f = h * B + vel * t;
   if (mode > 2.5) { p = vec3f(fract(h.x + 0.0) * B - B * 0.5, fract(h.y + t * (0.05 + h.z * 0.05)) * B * 2.0, fract(h.z) * B - B * 0.5); p = base + vec3f(p.x * (0.3 + p.y / B), p.y, p.z * (0.3 + p.y / B)); }
   else { p = base + (fract((p - base) / B) - 0.5) * B; }
-  let size: f32 = select(select(select(0.012, 0.03 + h.x * 0.04, mode > 0.5), 0.025 + h.z * 0.035, mode > 1.5), 0.08 + h.x * 0.1, mode > 2.5);
+  let size: f32 = select(select(select(0.012, 0.012 + h.x * 0.015, mode > 0.5), 0.006 + h.z * 0.008, mode > 1.5), 0.08 + h.x * 0.1, mode > 2.5);
   let wp: vec3f = bill(p, a.pos.xy, size, vel, select(0.0, 0.045, mode < 0.5));
   o.clip = g.vp * vec4f(wp, 1.0); o.wp = wp; o.q = a.pos.xy;
   // 遠近淡出（避免盒子邊界跳動）
   let dc: f32 = length(p - g.cam.xyz);
-  o.k = vec4f(mode, sstep(B * 0.5, B * 0.3, dc) * sstep(0.2, 1.0, dc), h.x, h.y);
+  o.k = vec4f(mode, sstep(B * 0.5, B * 0.3, dc) * sstep(0.5, 3.0, dc), h.x, h.y);
   return o;
 }
 fn frag(v: VOut) -> vec4f {
@@ -137,7 +137,7 @@ const Effects = {
     if (e) {
       const sp = e.sp, s = sp.size * e.scale, spd = Math.hypot(e.vel[0], e.vel[1], e.vel[2]);
       if (Player.underwater && spd > .3 && Math.random() < dt * (3 + spd)) this.bubbles(add(e.pos, [0, s * .2, 0]), 2, .02 + s * .004);
-      if (sp.loco === 'fly' && spd > sp.mv.cruise * .9 && s < 20) { this.wakeT -= dt; if (this.wakeT < 0) { this.wakeT = .05; const r = qAxis([0, 1, 0], e.yaw); for (const sd of [-1, 1]) { const tip = add(e.pos, qRot(r, [sd * (sp.span || s) * e.scale * .48, 0, -.3 * s])); this.emit(tip, scl(e.vel, .2), .05 * s, [.85, .9, 1, .18], 2, .6, { drag: 2 }); } } }
+      if (sp.loco === 'fly' && spd > sp.mv.cruise * .9 && s < 20) { this.wakeT -= dt; if (this.wakeT < 0) { this.wakeT = .05; const r = qAxis([0, 1, 0], e.yaw); for (const sd of [-1, 1]) { const tip = add(e.pos, qRot(r, [sd * (sp.span || s) * e.scale * .48, 0, -.3 * s])); this.emit(tip, scl(e.vel, .45), .012 * s, [.85, .9, 1, .1], 2, .35, { drag: .6 }); } } }
       if (sp.loco === 'walk' && !e.swimming) { const hs = Math.hypot(e.vel[0], e.vel[2]); if (hs > sp.mv.run * e.scale * .7) { this.stepT -= dt * hs / (sp.mv.stride * e.scale * 2); if (this.stepT < 0) { this.stepT = .5; const b = biomeAt(e.pos[0], e.pos[2]); this.dust(e.pos, s * .5, flagAt(e.pos[0], e.pos[2]) & 8 ? 1 : 0); if (b[0] > .3) for (let k = 0; k < 2; k++) this.emit(add(e.pos, [this.R(.5), .2, this.R(.5)]), [this.R(1), 1.5 + Math.random(), this.R(1)], .04, [.25, .45, .2, .9], 2, 1, { grav: 6, drag: .5 }); } } }
       // 貼近海面飛行：水霧
       if ((sp.loco === 'fly' || sp.loco === 'swimAir') && e.pos[1] < SEA + s * .5 + 4 && spd > 15 && Math.random() < dt * 30) this.emit([e.pos[0] + this.R(s * .3), SEA + .2, e.pos[2] + this.R(s * .3)], [e.vel[0] * .3, 2 + Math.random() * 2, e.vel[2] * .3], .4 + s * .05, [.88, .93, .98, .3], 0, 1.5, { grow: 1.5, drag: 1 });

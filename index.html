@@ -1471,14 +1471,14 @@ fn fogCol(rd: vec3f) -> vec3f { let h: vec3f = skyCol(vec3f(rd.x, max(rd.y, 0.02
   let m: f32 = pow(max(dot(rd, g.sun.xyz), 0.0), 8.0) * g.fogC.w;
   return mix(h, g.fogC.rgb, 0.25) + g.sunC.rgb * m * 0.06; }
 // 水下：沿視線的衰減與散射（延續 Ocean 的水下光學模型）
-const WSIG: vec3f = vec3f(0.070, 0.024, 0.017);
-const WKD: vec3f = vec3f(0.050, 0.020, 0.014);
+const WSIG: vec3f = vec3f(0.052, 0.017, 0.0115);
+const WKD: vec3f = vec3f(0.075, 0.032, 0.021);
 fn waterTint() -> vec3f { return vec3f(0.05, 0.30, 0.48); }
 fn uwScatter(rd: vec3f, d: f32, camY: f32) -> vec3f {
   let a: vec3f = max(WSIG - WKD * rd.y, vec3f(0.002)); let I: vec3f = (1.0 - exp(-a * d)) / a;
   let cy: f32 = min(camY, 0.0); let mu: f32 = max(dot(rd, g.sun.xyz), 0.0);
   let lightIn: vec3f = (g.sunC.rgb * max(g.sun.y, 0.0) + g.amb.rgb * 1.4 + g.moonC.rgb * 0.5);
-  return lightIn * waterTint() * WSIG * I * exp(WKD * cy) * (0.3 + 0.6 * pow(mu, 6.0));
+  return lightIn * waterTint() * WSIG * I * exp(WKD * cy) * (0.2 + 0.5 * pow(mu, 6.0));
 }
 // 把場景顏色套上霧（空中）或水下散射（相機在水下）
 fn applyFog(c: vec3f, wp: vec3f) -> vec3f {
@@ -1797,6 +1797,8 @@ PROGS.sky = {
 fn vert(a: VIn) -> VOut { var o: VOut; o.clip = fsPos(a.vid); o.clip.z = select(1.0, 0.0, REVZ > 0.5); o.uv = fsUV(a.vid); return o; }
 fn frag(v: VOut) -> vec4f {
   let rd: vec3f = viewRay(suv(v.clip.xy));
+  // 相機在水下：看不到地形的方向只剩水中散射（越往下越暗）
+  if (g.water.w > 0.5) { return vec4f(uwScatter(rd, 4000.0, g.cam.y - g.water.z), 1.0); }
   var c: vec3f = skyCol(rd);
   let dark: f32 = sstep(0.06, 0.004, luma(c));
   if (rd.y > -0.05) {
@@ -3710,7 +3712,7 @@ class CB {
       let p = lerp3(a.p, b.p, v);
       if (o.billow) p = add(p, scl(o.billow, Math.sin(Math.PI * v) * Math.sin(Math.PI * u)));
       if (o.scallop) p = lerp3(p, a.p, o.scallop * Math.pow(Math.sin(Math.PI * (u * o.scN % 1)), 2) * v * v);
-      const jw = v < .5 || !PB ? a : b;
+      const jw = v < .5 || !PB || b.j[0] === undefined ? a : b;
       g.vert(p, null, [u, v], o.col ? o.col(u, v) : [0, 0, 0, 1], o.aux ? o.aux(u, v) : [11, 0, u, v], jw.j, jw.w);
     }
     const R = nu + 1;
@@ -4312,8 +4314,8 @@ const Anim = {
     const P = e.pose, R = sp.R, s = e.scale, mv = sp.mv, t = Frame.t + e.seed * 5;
     P.reset();
     const spd = len(e.vel) / s, big = sp.size > 50;
-    e.sp = (e.sp || 0) + (big ? .08 : 1.2) * (.4 + spd * (big ? 4 : .9)) * dt;
-    const ph = e.sp * TAU, axis = big ? AX.x : AX.y, amp = big ? .045 : .22;
+    e.swp = (e.swp || 0) + (big ? .08 : 1.2) * (.4 + spd * (big ? 4 : .9)) * dt;
+    const ph = e.swp * TAU, axis = big ? AX.x : AX.y, amp = big ? .045 : .22;
     const n = R.bw.length;
     if (mv.ray) {
       R.fins.forEach(f => { P.set(f.a, qAxis(AX.z, f.side * Math.sin(ph) * .35)); P.set(f.b, qAxis(AX.z, f.side * Math.sin(ph - 1.1) * .45)); });
@@ -4445,7 +4447,7 @@ const Fauna = {
     const cv = POI.canyonView; for (let i = 0; i < 3; i++) { const x = cv[0] + R(-25, 25), z = cv[2] + R(-10, 20); this.spawn('vaerun', [x, heightAt(x, z) + 1, z], { perched: true, home: [x, 0, z] }); }
     // 全域巨獸
     for (let i = 0; i < 3; i++) { const C = POI.islandCenter; this.spawn('veltharon', [C[0] + R(-900, 900), R(800, 1300), C[2] + R(-900, 900)], { global: true, home: C.slice() }); }
-    for (let i = 0; i < 3; i++) this.spawn('veilkhar', [-1900 - i * 450, -38, 200 + i * 500], { global: true });
+    for (let i = 0; i < 3; i++) { const p = this.habitatPoint('ocean', [-2500 - i * 300, 0, -300 + i * 500], 0, 500) || [-2900, -45, 200 + i * 400]; this.spawn('veilkhar', p, { global: true }); }
     for (let i = 0; i < 2; i++) this.spawn('nimbora', [POI.islandCenter[0] + (i ? 900 : -900), 420, POI.islandCenter[2] + (i ? 300 : -400)], { global: true });
   },
   // 每秒：維持族群數量、回收遠方個體
@@ -4480,7 +4482,7 @@ const Fauna = {
   think(e, dt) {
     const sp = e.sp, I = e.in, mv = sp.mv, s = e.scale, night = Sky.night, rain = Sky.wCur.rain;
     e.stT -= dt; e.cool = Math.max(0, e.cool - dt);
-    const goTo = (p, speed) => { const d = sub(p, e.pos); const l = len(d); I.dir = l > .01 ? scl(d, 1 / l) : [0, 0, 0]; I.speed = speed; return l; };
+    const goTo = (p, speed) => { if (!p) { I.speed = 0; e.stT = Math.min(e.stT, 0); return 0; } const d = sub(p, e.pos); const l = len(d); I.dir = l > .01 ? scl(d, 1 / l) : [0, 0, 0]; I.speed = speed; return l; };
     switch (sp.ai) {
       case 'herd': {
         const g = e.group, th = this.threatsNear(e, 70 * Math.sqrt(s));
@@ -4774,12 +4776,12 @@ fn vert(a: VIn) -> VOut {
   var p: vec3f = h * B + vel * t;
   if (mode > 2.5) { p = vec3f(fract(h.x + 0.0) * B - B * 0.5, fract(h.y + t * (0.05 + h.z * 0.05)) * B * 2.0, fract(h.z) * B - B * 0.5); p = base + vec3f(p.x * (0.3 + p.y / B), p.y, p.z * (0.3 + p.y / B)); }
   else { p = base + (fract((p - base) / B) - 0.5) * B; }
-  let size: f32 = select(select(select(0.012, 0.03 + h.x * 0.04, mode > 0.5), 0.025 + h.z * 0.035, mode > 1.5), 0.08 + h.x * 0.1, mode > 2.5);
+  let size: f32 = select(select(select(0.012, 0.012 + h.x * 0.015, mode > 0.5), 0.006 + h.z * 0.008, mode > 1.5), 0.08 + h.x * 0.1, mode > 2.5);
   let wp: vec3f = bill(p, a.pos.xy, size, vel, select(0.0, 0.045, mode < 0.5));
   o.clip = g.vp * vec4f(wp, 1.0); o.wp = wp; o.q = a.pos.xy;
   // 遠近淡出（避免盒子邊界跳動）
   let dc: f32 = length(p - g.cam.xyz);
-  o.k = vec4f(mode, sstep(B * 0.5, B * 0.3, dc) * sstep(0.2, 1.0, dc), h.x, h.y);
+  o.k = vec4f(mode, sstep(B * 0.5, B * 0.3, dc) * sstep(0.5, 3.0, dc), h.x, h.y);
   return o;
 }
 fn frag(v: VOut) -> vec4f {
@@ -4857,7 +4859,7 @@ const Effects = {
     if (e) {
       const sp = e.sp, s = sp.size * e.scale, spd = Math.hypot(e.vel[0], e.vel[1], e.vel[2]);
       if (Player.underwater && spd > .3 && Math.random() < dt * (3 + spd)) this.bubbles(add(e.pos, [0, s * .2, 0]), 2, .02 + s * .004);
-      if (sp.loco === 'fly' && spd > sp.mv.cruise * .9 && s < 20) { this.wakeT -= dt; if (this.wakeT < 0) { this.wakeT = .05; const r = qAxis([0, 1, 0], e.yaw); for (const sd of [-1, 1]) { const tip = add(e.pos, qRot(r, [sd * (sp.span || s) * e.scale * .48, 0, -.3 * s])); this.emit(tip, scl(e.vel, .2), .05 * s, [.85, .9, 1, .18], 2, .6, { drag: 2 }); } } }
+      if (sp.loco === 'fly' && spd > sp.mv.cruise * .9 && s < 20) { this.wakeT -= dt; if (this.wakeT < 0) { this.wakeT = .05; const r = qAxis([0, 1, 0], e.yaw); for (const sd of [-1, 1]) { const tip = add(e.pos, qRot(r, [sd * (sp.span || s) * e.scale * .48, 0, -.3 * s])); this.emit(tip, scl(e.vel, .45), .012 * s, [.85, .9, 1, .1], 2, .35, { drag: .6 }); } } }
       if (sp.loco === 'walk' && !e.swimming) { const hs = Math.hypot(e.vel[0], e.vel[2]); if (hs > sp.mv.run * e.scale * .7) { this.stepT -= dt * hs / (sp.mv.stride * e.scale * 2); if (this.stepT < 0) { this.stepT = .5; const b = biomeAt(e.pos[0], e.pos[2]); this.dust(e.pos, s * .5, flagAt(e.pos[0], e.pos[2]) & 8 ? 1 : 0); if (b[0] > .3) for (let k = 0; k < 2; k++) this.emit(add(e.pos, [this.R(.5), .2, this.R(.5)]), [this.R(1), 1.5 + Math.random(), this.R(1)], .04, [.25, .45, .2, .9], 2, 1, { grav: 6, drag: .5 }); } } }
       // 貼近海面飛行：水霧
       if ((sp.loco === 'fly' || sp.loco === 'swimAir') && e.pos[1] < SEA + s * .5 + 4 && spd > 15 && Math.random() < dt * 30) this.emit([e.pos[0] + this.R(s * .3), SEA + .2, e.pos[2] + this.R(s * .3)], [e.vel[0] * .3, 2 + Math.random() * 2, e.vel[2] * .3], .4 + s * .05, [.88, .93, .98, .3], 0, 1.5, { grow: 1.5, drag: 1 });
@@ -4984,8 +4986,13 @@ const Move = {
   swim(e, sp, dt, air) {
     const mv = sp.mv, s = e.scale, I = e.in;
     const d = I.dir && len(I.dir) > .01 ? norm(I.dir) : fwdOf(e.yaw, e.pitch);
-    const wantYaw = Math.atan2(d[0], d[2]), wantPitch = clamp(Math.asin(clamp(d[1], -1, 1)) + (I.up || 0) * .5, -1.1, 1.1);
-    const tr = mv.turn * dt * (1 + (I.speed > 0 ? 0 : .3)), dy = wrapPi(wantYaw - e.yaw), turn = clamp(dy, -tr, tr);
+    let wantYaw = Math.atan2(d[0], d[2]); const wantPitch = clamp(Math.asin(clamp(d[1], -1, 1)) + (I.up || 0) * .5, -1.1, 1.1);
+    // 大型海洋生物：前方水太淺就轉向較深的一側（避免擱淺）
+    if (!air && sp.size * s > 8) {
+      const L = sp.size * s * .7, need = sp.size * s * .3 + 2, dep = a => { const x = e.pos[0] + Math.sin(e.yaw + a) * L, z = e.pos[2] + Math.cos(e.yaw + a) * L; return Water.levelAt(x, z) - heightAt(x, z); };
+      if (dep(0) < need) { const l = dep(.7), r = dep(-.7); wantYaw = e.yaw + (l > r ? 1.2 : -1.2); e.shallow = true; } else e.shallow = false;
+    }
+    const tr = mv.turn * dt * (1 + (I.speed > 0 ? 0 : .3)) * (e.shallow ? 2.5 : 1), dy = wrapPi(wantYaw - e.yaw), turn = clamp(dy, -tr, tr);
     e.yaw = wrapPi(e.yaw + turn); e.turnRate = damp(e.turnRate || 0, turn / dt, 3, dt);
     e.pitch = damp(e.pitch, wantPitch, mv.turn * 2, dt); e.roll = damp(e.roll, clamp(-e.turnRate * .6, -.5, .5), 2, dt);
     const tgt = clamp(I.speed === undefined ? mv.cruise : I.speed, 0, mv.max * (I.boost ? 1 : .75));
@@ -5194,7 +5201,7 @@ const Player = {
     if (this.avatar && this.avatar !== e) this.releaseAvatar();
     this.avatar = e; this.prev = null; this.setMode('avatar');
     e.ai = false; e.state = 'player'; e.in = { dir: fwdOf(e.yaw), speed: 0, up: 0 };
-    const s = e.sp.size * e.scale; Cam.distT = s * 1.6 + 3; Cam.dist = Cam.distT;
+    const s = e.sp.size * e.scale; Cam.distT = s * (e.sp.loco === 'swim' ? .9 : 1.6) + 3; Cam.dist = Cam.distT;
     Cam.yaw = e.yaw + Math.PI;
     UI.toast('化身：' + e.sp.name + '（再按 R 不瞄準生物即可返回）');
   },

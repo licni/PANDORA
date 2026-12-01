@@ -101,8 +101,8 @@ const Anim = {
     const P = e.pose, R = sp.R, s = e.scale, mv = sp.mv, t = Frame.t + e.seed * 5;
     P.reset();
     const spd = len(e.vel) / s, big = sp.size > 50;
-    e.sp = (e.sp || 0) + (big ? .08 : 1.2) * (.4 + spd * (big ? 4 : .9)) * dt;
-    const ph = e.sp * TAU, axis = big ? AX.x : AX.y, amp = big ? .045 : .22;
+    e.swp = (e.swp || 0) + (big ? .08 : 1.2) * (.4 + spd * (big ? 4 : .9)) * dt;
+    const ph = e.swp * TAU, axis = big ? AX.x : AX.y, amp = big ? .045 : .22;
     const n = R.bw.length;
     if (mv.ray) {
       R.fins.forEach(f => { P.set(f.a, qAxis(AX.z, f.side * Math.sin(ph) * .35)); P.set(f.b, qAxis(AX.z, f.side * Math.sin(ph - 1.1) * .45)); });
