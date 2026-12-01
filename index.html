@@ -2158,7 +2158,7 @@ fn frag(v: VOut) -> vec4f {
   let m: f32 = floor(v.aux.x + 0.5);
   let t: f32 = g.cam.w;
   var N: vec3f = normalize(v.n); if (!FRONT_) { N = -N; }
-  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -160.0, v.wp.y)) * 0.7 + 0.3;
+  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -160.0, v.wp.y)) * 0.52 + 0.3;
   let ph: f32 = v.hp.y;
   let pulse: f32 = 0.72 + 0.18 * sin(t * (0.35 + ph * 0.6) + ph * 40.0) + 0.1 * sin(t * (1.1 + ph) + v.aux.w * 20.0);
   let leafC: vec3f = mix(d.pa.rgb, d.pb.rgb, v.hp.x) * v.col.rgb;
@@ -2257,7 +2257,7 @@ fn frag(v: VOut) -> vec4f {
   var N: vec3f = normalize(v.n); if (!FRONT_) { N = -N; }
   let V: vec3f = normalize(g.cam.xyz - v.wp);
   let t: f32 = g.cam.w; let seed: f32 = v.ci.z;
-  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -180.0, v.wp.y)) * 0.68 + 0.32;
+  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -180.0, v.wp.y)) * 0.5 + 0.32;
   let pulse: f32 = 0.7 + 0.3 * sin(t * (0.8 + seed * 0.7) + v.ci.w * 6.28 + v.uv.x * 6.0);
   let hueShift: f32 = (v.ci.y - 0.5) * 0.25;
   var pa: vec3f = d.pa.rgb * (1.0 + vec3f(hueShift, -hueShift * 0.5, -hueShift));
@@ -2290,6 +2290,37 @@ fn frag(v: VOut) -> vec4f {
     alb = mix(vec3f(0.62, 0.58, 0.5), pb, 0.3) * (0.75 + 0.35 * sc.r); rough = 0.4;
   } else if (m == 3.0) {
     alb = d.pg.rgb * 0.3; em = d.pg.rgb * d.pg.w * (0.4 + glowK) * pulse * 2.0;
+  } else if (m == 15.0) {
+    // 烘焙體色：頂點色就是體色（背深腹淺、斑駁、橫紋），每隻個體色相略有差異
+    alb = v.col.rgb * (1.0 + vec3f(hueShift, -hueShift * 0.5, -hueShift) * 0.7);
+    alb = alb * (0.86 + 0.28 * nz(v.uv * vec2f(90.0, 30.0) + vec2f(seed * 5.0, 0.0)).g);
+    rough = select(0.6, v.aux.z, v.aux.z > 0.01); tr = 0.1; f0 = select(0.04, 0.06, v.aux.z > 0.01 && v.aux.z < 0.4);
+    let ir15: f32 = pow(1.0 - abs(dot(N, V)), 3.0) * d.pb.w * (0.35 + v.aux.w);
+    alb = alb + vec3f(0.05, 0.1, 0.2) * ir15;
+    em = d.pg.rgb * d.pg.w * v.aux.y * glowK * pulse;
+  } else if (m == 16.0) {
+    // 發光體：呼吸（0）、沿神經流動（1）、閃爍（2），各自的相位
+    let ph: f32 = v.aux.w;
+    var pk: f32 = 0.78 + 0.22 * sin(t * (0.9 + fract(ph * 7.0) * 0.6) + ph * 6.28 + seed * 6.0);
+    if (v.aux.z > 0.5 && v.aux.z < 1.5) { pk = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(t * 2.1 - ph * 9.0 + seed * 6.0), 3.0); }
+    if (v.aux.z > 1.5) { pk = 0.55 + 0.45 * sin(t * (2.5 + fract(ph * 13.0) * 2.0) + ph * 40.0); }
+    alb = v.col.rgb * 0.22; rough = 0.25; f0 = 0.06; tr = 0.3; trC = v.col.rgb;
+    em = v.col.rgb * v.aux.y * (glowK * 0.8 + 0.06) * pk;
+  } else if (m == 17.0) {
+    // 烘焙翼膜：翅肋、細脈、後緣、點列與人字紋（顏色來自頂點色與物種發光色）
+    let u17: vec2f = v.uv;
+    let rib: f32 = sstep(0.07, 0.0, abs(fract(u17.x * 7.0 + u17.y * 0.8) - 0.5) - 0.43);
+    let fine: f32 = sstep(0.05, 0.0, abs(fract(u17.y * 6.0 + nz(u17 * 5.0 + vec2f(seed, 0.0)).r * 0.6) - 0.5) - 0.46) * 0.6;
+    let edge: f32 = sstep(0.8, 1.0, u17.y);
+    let gp: vec2f = u17 * vec2f(26.0, 8.0); let gc: vec2f = fract(gp) - 0.5; let gh: f32 = hash12(floor(gp));
+    let dots: f32 = sstep(0.24, 0.1, length(gc * vec2f(1.0, 1.6))) * step(0.42, gh) * sstep(0.12, 0.3, u17.y) * sstep(0.95, 0.75, u17.y);
+    let chv: f32 = sstep(0.06, 0.015, abs(fract(u17.x * 5.0 - abs(u17.y - 0.55) * 1.6) - 0.5)) * sstep(0.2, 0.45, u17.y) * sstep(0.92, 0.7, u17.y);
+    alb = mix(v.col.rgb, v.col.rgb * 0.4, max(rib * 0.75, fine * 0.5));
+    alb = mix(alb, d.pb.rgb * 0.55 + v.col.rgb * 0.45, edge * 0.55);
+    let ir17: f32 = pow(1.0 - abs(dot(N, V)), 2.0) * d.pb.w;
+    alb = alb + vec3f(0.2, 0.05, 0.3) * ir17 + vec3f(0.0, 0.2, 0.25) * ir17 * sin(u17.x * 20.0);
+    tr = d.pc.w; trC = v.col.rgb * 1.6 + d.pg.rgb * 0.15; rough = 0.45;
+    em = d.pg.rgb * d.pg.w * (dots * 1.1 + chv * 0.4 + edge * 0.22 + rib * 0.08) * v.aux.y * glowK * pulse;
   } else {
     // 皮膚：側線發光點與花紋發光
     let lat: f32 = sstep(0.06, 0.0, abs(v.uv.y - 0.25) - 0.02) + sstep(0.06, 0.0, abs(v.uv.y - 0.75) - 0.02);
@@ -3784,6 +3815,182 @@ Hooks.opaque.push(() => Flora.draw(Cam.planes, Cam.pos));
 Hooks.shadow.push((k, P) => Flora.draw(P, Cam.pos, k));
 Hooks.lights.push(() => { if (Flora.caveLights && Math.hypot(Cam.pos[0] - POI.cave[0], Cam.pos[2] - POI.cave[2]) < 500) for (const c of Flora.caveLights) Lights.add(c, 30, [.4, .6, 1], 2.5); });
 
+/* ════════ src/fauna/59_design.js ════════ */
+/* ───────── fauna：生物設計工具組（體色、發光點、神經紋、甲片、背帆、多層眼睛、牙、腳爪） ─────────
+   所有裝飾都「長在身體表面上」：Body 記錄掃掠身體的每一圈截面與蒙皮權重，裝飾取樣表面點時一併繼承權重，
+   所以發光點、神經紋、甲片、背帆會跟著脊椎彎曲，不會漂在身體外面。
+   材質類別（aux.x）：15 烘焙體色（col.rgb＝體色，aux.y＝發光量，aux.z＝粗糙度，aux.w＝虹彩）、
+   16 發光體（col.rgb＝光色，aux.y＝強度，aux.z＝節奏 0 呼吸／1 沿神經流動／2 閃爍，aux.w＝相位）、
+   17 烘焙翼膜（col.rgb＝膜色，翅脈、點列、人字紋在著色器裡依 uv 畫出）。
+   座標：模型空間 +z 向前、+y 向上、+x 向左右，單位公尺。 */
+const HEXC = h => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map(x => x * x);
+// 光色：Lumen 冰藍、Nerve 青、Pulse 洋紅、Lantern 琥珀（再和物種強調色混合）
+const GLOWC = { lumen: [.72, .95, 1], nerve: [.32, .83, 1], pulse: [.93, .24, 1], lantern: [1, .6, .24] };
+// 物種配色：d 背色、v 腹色、g 強調（發光）色；k 角質（爪、牙、角）
+function dpal(d, v, g, o = {}) {
+  const P = { d: HEXC(d), v: HEXC(v), g: HEXC(g), k: HEXC(o.k || 0x8a7a66), nf: o.nf || 3, bands: o.bands || 0, bandK: o.bandK === undefined ? .45 : o.bandK, acc: o.acc === undefined ? .25 : o.acc };
+  P.glow = kind => lerp3(GLOWC[kind] || GLOWC.lumen, P.g, kind === 'lumen' ? .62 : .35).map(x => Math.min(1, x));
+  P.mem = lerp3(scl(P.d, .8), P.g, .18);   // 翼膜底色
+  return P;
+}
+// 體色：背深腹淺＋斑駁＋背側橫紋＋稀疏強調色；col.a＝環境遮蔽（腹側、下方較暗）
+function pigment(D, p, t, a, o = {}) {
+  const ca = Math.cos(a), nf = (o.nf || D.nf);
+  const n1 = vnoise3(p[0] * nf + 37, p[1] * nf + 19, p[2] * nf + 11, 3), n2 = vnoise3(p[0] * nf * 3.3, p[1] * nf * 3.3, p[2] * nf * 3.3, 9);
+  const f = .5 + .5 * Math.sin(p[2] * nf * 4.5 + Math.sin(p[0] * nf * 1.8 + p[1] * nf * .7) * 2.7);
+  const belly = sstep(-.3, -.88, ca + (o.bias || 0)) * .78;
+  let c = lerp3(D.d, D.v, sat(belly + .2 * f * belly + .18 * (n1 - .5)));
+  if (D.bands || o.bands) { const b = sstep(.62, .9, Math.sin(t * (o.bands || D.bands) * TAU + n1 * 4.5) * .5 + .5) * (1 - belly); c = lerp3(c, scl(D.d, .42), b * (o.bandK === undefined ? D.bandK : o.bandK)); }
+  const ac = o.noAcc ? 0 : Math.pow(Math.max(0, Math.sin(p[2] * nf * 2 + Math.cos(p[1] * nf * 1.2) + p[0] * nf * .7)), 9) * D.acc * (1 - belly);
+  c = lerp3(c, D.g, ac);
+  c = scl(c, .84 + .3 * n2);
+  if (o.tint) c = lerp3(c, o.tint, o.tintK || .3);
+  return [c[0], c[1], c[2], .42 + .58 * sstep(-1, .35, ca)];
+}
+/* ── 可查詢表面的掃掠身體 ── */
+class Body {
+  // 與 CB.sweep 相同的參數；o.pig(t,a,p) → 體色，o.glowFn(t,a) → 發光量，o.rough、o.irid
+  constructor(cb, chain, n, sides, prof, o = {}) {
+    this.cb = cb; this.prof = prof; this.shapeF = o.shape; this.n = n;
+    const P = cb.chainPath(chain, n); this.P = P; this.F = [];
+    let N = norm(o.up || [0, 1, 0]); const m = P.length;
+    for (let k = 0; k < m; k++) {
+      const T = norm(sub(P[Math.min(k + 1, m - 1)].p, P[Math.max(k - 1, 0)].p)), d = dot(N, T);
+      N = norm([N[0] - T[0] * d, N[1] - T[1] * d, N[2] - T[2] * d]); this.F.push({ p: P[k].p, T, N, B: cross(T, N) });
+    }
+    const D = o.D;
+    cb.sweep(chain, n, sides, prof, { shape: o.shape, up: o.up, capStart: o.capStart, capEnd: o.capEnd, tip: o.tip, uvLen: o.uvLen,
+      col: o.col || ((t, a, p) => D ? pigment(D, p, t, a, o.pigO) : [0, 0, 0, 1]),
+      aux: o.aux || ((t, a) => [15, o.glowFn ? o.glowFn(t, a) : 0, o.rough || 0, o.irid || 0]) });
+  }
+  // 表面點：t 沿身體 0→1、a 截面角（0＝上方，±π/2＝兩側，π＝腹側）、h 沿法線抬高
+  at(t, a, h = 0) {
+    const f = clamp(t, 0, 1) * this.n, k0 = Math.min(Math.floor(f), this.n - 1), k1 = k0 + 1, e = f - k0, A = this.F[k0], Bf = this.F[k1];
+    const c = lerp3(A.p, Bf.p, e), N = norm(lerp3(A.N, Bf.N, e)), B = norm(lerp3(A.B, Bf.B, e)), T = norm(lerp3(A.T, Bf.T, e));
+    const pr = this.prof(clamp(t, 0, 1)), sh = this.shapeF ? this.shapeF(clamp(t, 0, 1), a) : 1, rx = Math.max(pr[0] * sh, 1e-4), ry = Math.max(pr[1] * sh, 1e-4);
+    const cs = Math.cos(a), sn = Math.sin(a);
+    const nr = norm(add(scl(N, cs / ry), scl(B, sn / rx)));
+    const p = add(add(c, add(scl(N, cs * ry), scl(B, sn * rx))), scl(nr, h)), q = this.P[e < .5 ? k0 : k1];
+    return { p, n: nr, T, N, j: q.j, w: q.w, r: Math.min(rx, ry) };
+  }
+}
+// 截面角的左右：B = T×N，沿 +z 前進時 sin(a)>0 是 -x 側。side(+1＝+x) → 角度
+const sideA = (sd, a) => sd > 0 ? -a : a;
+/* ── 基本幾何（直接寫進 Geo；j/w 為蒙皮，rigid 內可省略） ── */
+function tangents(n) { const t1 = norm(cross(Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], n)); return [t1, cross(n, t1)]; }
+// 圓頂：表面上的發光點、虹膜、瞳孔（rx/ry 可做成狹長形，up 決定長軸）
+function dome(g, c, n, rx, ry, hgt, col, aux, j, w, segs = 6, up) {
+  let t1, t2; if (up) { t2 = norm(sub(up, scl(n, dot(up, n)))); t1 = cross(t2, n); } else[t1, t2] = tangents(n);
+  const ci = g.vert(add(c, scl(n, hgt)), null, [.5, .5], col, aux, j, w), b = g.n;
+  for (let i = 0; i < segs; i++) { const an = i / segs * TAU; g.vert(add(c, add(scl(t1, Math.cos(an) * rx), add(scl(t2, Math.sin(an) * ry), scl(n, -Math.min(rx, ry) * .2)))), null, [.5 + .5 * Math.cos(an), .5 + .5 * Math.sin(an)], col, aux, j, w); }
+  for (let i = 0; i < segs; i++) g.i.push(ci, b + i, b + (i + 1) % segs);
+}
+// 橢球（眼球、囊）
+function ellip(g, c, r, col, aux, sub = 1, q) { g.blob(sub, u => { let v = [u[0] * r[0], u[1] * r[1], u[2] * r[2]]; if (q) v = qRot(q, v); return { p: add(c, v), col, aux }; }); }
+// 錐（牙、爪、刺）：沿 path 由粗到尖
+function spike(g, path, r0, segs, col, aux, j, w) {
+  const m = path.length; g.tube(path, t => r0 * (1 - t * .96), segs, { col: () => col, aux: () => aux, jnt: j ? () => j : null, wgt: w ? () => w : null, capStart: true, capEnd: true });
+}
+/* ── 表面裝飾 ── */
+// 發光點：mask(t,a) 回傳 0～1 的出現機率；kind 決定顏色；分佈依 rng 固定
+function spots(B, D, rng, count, o = {}) {
+  const g = B.cb.g, t0 = o.t0 === undefined ? .05 : o.t0, t1 = o.t1 === undefined ? .95 : o.t1;
+  let made = 0;
+  for (let k = 0; k < count * 8 && made < count; k++) {
+    const t = mix(t0, t1, rng()), a = (rng() * 2 - 1) * Math.PI;
+    if (o.mask && rng() > o.mask(t, a)) continue;
+    const s = B.at(t, a), r = (o.size || .02) * (.45 + rng() * .8) * (o.sizeFn ? o.sizeFn(t) : 1), kind = o.kind ? o.kind(made, rng) : (made % 7 === 0 ? 'nerve' : 'lumen');
+    dome(g, s.p, s.n, r, r * (o.elong || 1.4), r * .45, [...D.glow(kind), 1], [16, (o.str || 2.2) * (kind === 'pulse' ? 1.3 : 1), kind === 'pulse' ? 2 : 0, rng()], s.j, s.w, o.segs || 5, s.T);
+    made++;
+  }
+}
+// 神經紋：沿表面的一條發光細線，curve(s)→[t,a]；mode 1＝光沿線流動
+function nerve(B, D, curve, n, r, o = {}) {
+  const path = [], J = [], W = [];
+  for (let i = 0; i <= n; i++) { const [t, a] = curve(i / n), s = B.at(t, a, r * .35); path.push(s.p); J.push(s.j); W.push(s.w); }
+  const col = [...D.glow(o.kind || 'nerve'), 1], st = o.str || 2.6, ph = o.ph || 0;
+  B.cb.g.tube(path, t => r * (o.taper ? 1 - t * .7 : 1), o.sides || 3, { col: () => col, aux: (t) => [16, st, o.mode === undefined ? 1 : o.mode, ph + t], jnt: (t, k) => J[k], wgt: (t, k) => W[k], capStart: false, capEnd: false });
+}
+// 側腹的神經網：每側 rows 條，沿身體起伏，夾著幾顆脈衝節點
+function nerveNet(B, D, rng, o = {}) {
+  const rows = o.rows || 2, t0 = o.t0 || .15, t1 = o.t1 || .85, r = o.r || .01;
+  for (const sd of [-1, 1]) for (let j = 0; j < rows; j++) {
+    const base = (o.a0 || 1.05) + j * (o.da || .32), w = .12 + rng() * .1, f = 9 + rng() * 9, ph = rng() * 6;
+    const segs = o.segs || 3;
+    for (let k = 0; k < segs; k++) {
+      const s0 = mix(t0, t1, k / segs) + .02, s1 = mix(t0, t1, (k + 1) / segs) - .03;
+      nerve(B, D, s => { const t = mix(s0, s1, s); return [t, sideA(sd, base + w * Math.sin(t * f + ph))]; }, o.n || 10, r * (j ? .6 : 1), { kind: (j + k) % 3 ? 'nerve' : 'pulse', ph: rng(), str: o.str });
+      const tn = s1 + .015, sn = B.at(tn, sideA(sd, base + w * Math.sin(tn * f + ph)));
+      if (j === 0 && o.nodes !== false) dome(B.cb.g, sn.p, sn.n, r * 2.6, r * 2.6, r * 1.4, [...D.glow('pulse'), 1], [16, 3.2, 2, rng()], sn.j, sn.w, 6, sn.T);
+    }
+  }
+}
+// 甲片：沿身體一片疊一片（後緣翹起、兩側收進皮膚），後緣有發光縫
+function plates(B, D, rng, o) {
+  const g = B.cb.g, cnt = o.count, nu = o.nu || 6, nv = o.nv || 3, a0 = o.a0 || 0, lift = o.lift;
+  for (let i = 0; i < cnt; i++) {
+    const ta = mix(o.t0, o.t1, i / cnt), tb = mix(o.t0, o.t1, (i + 1 + (o.overlap || .35)) / cnt), aw = o.aw * (o.awFn ? o.awFn(i / Math.max(1, cnt - 1)) : 1);
+    const tone = lerp3(scl(D.d, o.dark || .75), D.g, .06 + rng() * .05), base = g.n;
+    for (let j = 0; j <= nv + 1; j++) for (let k = 0; k <= nu; k++) {
+      const v = Math.min(j, nv) / nv, u = k / nu, side = sstep(0, .2, u) * sstep(0, .2, 1 - u);
+      const h = j > nv ? 0 : lift * (.15 + .85 * v) * side + lift * .35 * Math.sin(u * Math.PI) * (1 - Math.abs(2 * u - 1));
+      const s = B.at(mix(ta, tb, v), a0 + (u * 2 - 1) * aw, h), n1 = vnoise3(s.p[0] * 9, s.p[1] * 9, s.p[2] * 9, 5);
+      const c = scl(tone, .8 + .35 * n1 + .25 * v);
+      g.vert(s.p, null, [u, v], [c[0], c[1], c[2], .85], [15, 0, .32, .6], s.j, s.w);
+    }
+    const R = nu + 1; for (let j = 0; j < nv + 1; j++) for (let k = 0; k < nu; k++) { const a = base + j * R + k, b = a + 1, c = a + R, d = c + 1; g.i.push(a, b, d, a, d, c); }
+    if (o.seam !== false) nerve(B, D, s => [tb - .004, a0 + (s * 2 - 1) * aw * .82], 8, o.seamR || lift * .12, { kind: i % 3 ? 'nerve' : 'lumen', ph: rng(), str: 2.2, mode: 1 });
+  }
+}
+// 背帆：沿背中線的半透明膜（class 17）＋支撐棘（角質）＋棘尖發光點
+function sail(B, D, rng, o) {
+  const g = B.cb.g, nu = o.nu || 10, nv = o.nv || 4, base = g.n, a0 = o.a0 || 0, H = o.h, back = o.back || .25;
+  const top = u => { const t = mix(o.t0, o.t1, u), s = B.at(t, a0, -.002), h = H * Math.pow(Math.sin(Math.PI * u), o.pw || .8) * (o.hFn ? o.hFn(u) : 1); return { s, t, h, tip: add(add(s.p, scl(s.n, h)), scl(s.T, -h * back)) }; };
+  const T = []; for (let i = 0; i <= nu; i++) T.push(top(i / nu));
+  const mc = o.col || D.mem;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const v = j / nv, q = T[i], p = lerp3(q.s.p, q.tip, v); g.vert(p, null, [i / nu, v], [mc[0], mc[1], mc[2], 1], [17, o.glow || .8, i / nu, v], q.s.j, q.s.w); }
+  const R = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * R + i, b = a + 1, c = a + R, d = c + 1; g.i.push(a, b, d, a, d, c); }
+  if (o.ribs === false) return;
+  const kc = [...lerp3(D.k, D.d, .4), 1];
+  for (let i = 1; i < nu; i += o.ribStep || 2) {
+    const q = T[i]; if (q.h < H * .15) continue;
+    g.tube([q.s.p, lerp3(q.s.p, q.tip, .5), add(q.tip, scl(q.s.n, H * .04))], t => (o.ribR || H * .025) * (1 - t * .8), 4, { col: () => kc, aux: () => [15, 0, .35, .3], jnt: () => q.s.j, wgt: () => q.s.w, capStart: false });
+    dome(g, add(q.tip, scl(q.s.n, H * .03)), q.s.n, H * .028, H * .028, H * .02, [...D.glow('lumen'), 1], [16, 3, 0, rng()], q.s.j, q.s.w, 5);
+  }
+}
+// 多層眼睛（剛性附件，在 cb.rigid 裡呼叫）：c 眼球中心、dir 眼睛朝向、r 半徑
+function eye(g, D, c, dir, r, o = {}) {
+  dir = norm(dir); const up = [0, 1, 0], iris = o.iris ? HEXC(o.iris) : lerp3(D.g, [1, .85, .35], o.warm === undefined ? .45 : o.warm);
+  // 眼窩隆起（暗色皮膚）、眼球、發光虹膜、狹長瞳孔、角膜反光
+  ellip(g, add(c, scl(dir, -r * .15)), [r * 1.25, r * 1.05, r * 1.25], [...scl(D.d, .55), .7], [15, 0, .5, 0], 1);
+  ellip(g, add(c, scl(dir, r * .2)), [r, r, r], [.025, .03, .04, 1], [12, 0, 0, 0], 1);
+  const f = add(c, scl(dir, r * 1.16));
+  dome(g, f, dir, r * .74, r * .74, r * .14, [...iris, 1], [16, o.irisK || 1.1, 0, .3], null, null, 10, up);
+  dome(g, add(f, scl(dir, r * .1)), dir, r * .14, r * .52, r * .06, [.01, .01, .012, 1], [12, 0, 0, 0], null, null, 8, up);
+  dome(g, add(add(f, scl(dir, r * .16)), add(scl(up, r * .32), scl(norm(cross(up, dir)), r * .22))), dir, r * .1, r * .1, r * .04, [1, 1, 1, 1], [16, 1.6, 0, 0], null, null, 5);
+  // 眉骨
+  if (o.brow !== false) { const sd = norm(cross(up, dir)); g.tube([add(c, add(scl(dir, -r * .6), add(scl(up, r * 1.05), scl(sd, -r * .9)))), add(c, add(scl(dir, r * .5), scl(up, r * 1.25))), add(c, add(scl(dir, r * 1.2), add(scl(up, r * .95), scl(sd, r * .6))))], t => r * .32 * (1 - Math.abs(t - .5)), 5, { col: () => [...scl(D.d, .8), .8], aux: () => [15, 0, .5, 0] }); }
+}
+// 一排牙（剛性）：沿顎緣 edge(s) 的點，向 down 方向長出
+function teeth(g, D, edge, n, L, r, down, rng) {
+  const kc = [...lerp3(D.k, [.92, .88, .8], .55), 1];
+  for (let i = 0; i < n; i++) { const s = (i + .5) / n, p = edge(s), l = L * (.6 + .5 * Math.sin(Math.PI * s)) * (.8 + rng() * .4); spike(g, [p, add(p, scl(down, l * .55)), add(add(p, scl(down, l)), [0, 0, -l * .15])], r, 4, kc, [15, 0, .3, 0]); }
+}
+// 腳掌：三趾加彎爪（剛性附件在腳骨上），ank 腳踝、toe 趾尖著地點
+function claws(g, D, ank, toe, w, o = {}) {
+  const n = o.n || 3, sp = o.spread || .5, kc = [...lerp3(D.k, scl(D.d, .5), .3), 1], fw = norm([toe[0] - ank[0], 0, toe[2] - ank[2]]), sd = [fw[2], 0, -fw[0]];
+  const L = Math.max(len(sub(toe, ank)) * .55, w * 2.2), base = lerp3(ank, toe, .55);
+  for (let i = 0; i < n; i++) {
+    const a = n === 1 ? 0 : (i / (n - 1) * 2 - 1) * sp, d = norm(add(scl(fw, Math.cos(a)), scl(sd, Math.sin(a)))), l = L * (i === (n - 1) / 2 ? 1 : .8);
+    const p0 = [base[0], Math.max(base[1], w * .6), base[2]], p1 = add([p0[0], w * .55, p0[2]], scl(d, l * .55)), p2 = add([p0[0], w * .45, p0[2]], scl(d, l));
+    g.tube([p0, p1, p2], t => w * .5 * (1 - t * .45), 5, { col: () => [...scl(D.d, .7), .6], aux: () => [15, 0, .5, 0] });
+    spike(g, [p2, add(p2, add(scl(d, w * .9), [0, -w * .1, 0])), add(p2, add(scl(d, w * 1.5), [0, -w * .6, 0]))], w * .32, 4, kc, [15, 0, .3, 0]);
+  }
+  if (o.spur) spike(g, [add(ank, scl(fw, -w * .2)), add(ank, add(scl(fw, -w * 1.2), [0, -w * .4, 0]))], w * .3, 4, kc, [15, 0, .3, 0]);
+}
+// 由設計配色產生著色器用的物種調色（pa 背色、pb 腹色＋虹彩、pc 翼膜色＋透光、pg 發光色＋強度）
+function palOf(D, o = {}) { return { pa: D.d, pb: D.v, pc: o.pc || D.mem, pg: o.pg || D.glow('lumen'), gi: o.gi || 1.6, ptype: 0, irid: o.irid === undefined ? .4 : o.irid, bump: o.bump || 1, tr: o.tr, jelly: o.jelly, D }; }
+
 /* ════════ src/fauna/60_rig.js ════════ */
 /* ───────── fauna：骨架、姿勢、蒙皮、程序化生物建模器 ─────────
    骨架的綁定姿勢中每根骨頭的方向都與模型座標軸一致，只記錄關節位置（模型座標：+z 前、+y 上、單位公尺）。
@@ -3918,19 +4125,46 @@ function leggedRig(o) {
   });
   return { rig, fr, tl, legs };
 }
-// 通用的身體＋腿網格
-function leggedMesh(R, o, lod) {
-  const cb = new CB(R.rig), sides = lod ? 8 : 16, nF = lod ? 10 : 24, nT = lod ? 6 : 16;
-  const front = [...R.fr, [0, o.front[o.front.length - 1][1], o.front[o.front.length - 1][0]]];
-  const tail = [...R.tl, [0, o.tail[o.tail.length - 1][1], o.tail[o.tail.length - 1][0]]];
-  cb.sweep(front, nF, sides, o.profF, { shape: o.shapeF, col: o.colF || ((t, a) => [sstep(.2, -.8, Math.cos(a)), 0, 0, 1]), aux: o.auxF || ((t, a) => [9, o.glowF ? o.glowF(t, a) : 0, 0, 0]), capStart: false, uvLen: 1 });
-  cb.sweep(tail, nT, sides, o.profT, { shape: o.shapeT, col: (t, a) => [sstep(.2, -.8, Math.cos(a)), 0, 0, 1], aux: (t, a) => [9, o.glowT ? o.glowT(t, a) : 0, 0, 0], capStart: false });
+// 通用的身體＋腿網格：體色烘焙（背深腹淺、斑駁、橫紋），回傳可查詢表面的前身 F、尾 T，供裝飾使用
+function leggedMesh(R, o, lod, D) {
+  const cb = new CB(R.rig), sides = lod ? 8 : 18, nF = lod ? 10 : 30, nT = lod ? 6 : 18;
+  const fl = o.front[o.front.length - 1], tl = o.tail[o.tail.length - 1];
+  const F = new Body(cb, [...R.fr, [0, fl[1], fl[0]]], nF, sides, o.profF, { D, shape: o.shapeF, capStart: false, glowFn: o.glowF, irid: o.irid, pigO: o.pigO });
+  const T = new Body(cb, [...R.tl, [0, tl[1], tl[0]]], nT, sides, o.profT, { D, shape: o.shapeT, capStart: false, glowFn: o.glowT, irid: o.irid, pigO: o.pigO });
   for (const L of R.legs) {
-    const P = [L.u, L.l, L.f, L.toe];
-    cb.sweep(P, lod ? 5 : 12, lod ? 6 : 10, t => { const r = o.legR(t, L.pair); return [r, r * (t < .3 ? 1.25 : 1)]; }, { col: () => [.6, 0, 0, 1], aux: (t) => [t > .85 ? 13 : 9, 0, 0, 0] });
+    cb.sweep([L.u, L.l, L.f, L.toe], lod ? 5 : 14, lod ? 6 : 10, t => { const r = o.legR(t, L.pair); return [r, r * (t < .3 ? 1.25 : 1)]; }, {
+      col: (t, a, p) => { const c = pigment(D, p, .5, 1.05 + .25 * Math.sin(a), { noAcc: 1 }), k = 1 - .45 * sstep(.4, 1, t); return [c[0] * k, c[1] * k, c[2] * k, .55 + .4 * (1 - t)]; },
+      aux: t => [15, 0, t > .86 ? .4 : 0, 0] });
+    if (!lod && o.claws !== false) cb.rigid(L.f, g => claws(g, D, L.ank, L.toe, o.legR(.92, L.pair) * (o.clawW || 1), o.claw || {}));
   }
-  return cb;
+  return { cb, F, T };
 }
+// 頭部套件：多層眼睛、下顎與口縫、牙齒（全部剛性掛在頭骨上）
+function headKit(cb, F, D, rng, lod, o) {
+  cb.rigid(o.bone, g => {
+    const E = o.eye;
+    for (const sd of [-1, 1]) {
+      const s = F.at(E.t, sideA(sd, E.a)), c = add(s.p, scl(s.n, -E.r * (E.sink === undefined ? .45 : E.sink))), dir = norm(add(s.n, scl(s.T, E.fwd === undefined ? .45 : E.fwd)));
+      if (lod) ellip(g, add(c, scl(dir, E.r * .3)), [E.r, E.r, E.r], [.02, .02, .03, 1], [12, 0, 0, 0], 0); else eye(g, D, c, dir, E.r, E);
+    }
+    const J = o.jaw; if (!J) return;
+    const pts = [], rr = [];
+    for (let i = 0; i <= 5; i++) { const t = mix(J.t0, J.t1 || .985, i / 5), s = F.at(t, Math.PI, -J.w * .25); pts.push(add(s.p, [0, -J.open * i / 5 - J.w * .15, 0])); rr.push(J.w * (1 - .7 * i / 5)); }
+    g.tube(pts, (t, k) => rr[k], lod ? 6 : 10, { prof: () => [1.25, .55], col: (t, a, p) => pigment(D, p, 1, Math.PI), aux: () => [15, 0, .5, 0] });
+    if (lod) return;
+    for (const sd of [-1, 1]) {
+      const mp = []; for (let i = 0; i <= 8; i++) { const t = mix(J.t0 + .015, (J.t1 || .985) - .005, i / 8), s = F.at(t, sideA(sd, J.a || 2.25), J.w * .05); mp.push(add(s.p, [0, -J.open * i / 8 * .5, 0])); }
+      g.tube(mp, t => J.w * .14 * (1 - t * .5), 4, { col: () => [.025, .012, .02, .5], aux: () => [15, 0, .6, 0], capStart: false });
+      if (J.teeth) teeth(g, D, s => { const k = Math.min(7, Math.floor(s * 8)), e = s * 8 - k; return lerp3(mp[k], mp[k + 1], e); }, J.teeth, J.tl || J.w * .8, J.w * .14, [0, -1, 0], rng);
+    }
+  });
+}
+// 背上的橫向發光肋紋（GPT 版的特徵：由脊線向兩側斜下的細光紋）
+function dorsalRibs(B, D, n, t0, t1, r, o = {}) {
+  for (let j = 0; j < n; j++) { const t = mix(t0, t1, j / Math.max(1, n - 1)); for (const sd of [-1, 1]) nerve(B, D, s => [t - s * (o.slant || .03), sideA(sd, mix(o.a0 || .22, o.a1 || 1.35, s))], 6, r, { kind: o.kind || 'lumen', mode: 0, ph: j * .37, str: o.str || 2.2, taper: true }); }
+}
+// 側腹與背上的發光點：沿兩側成帶狀分佈，背中線較疏
+const flankMask = (t, a) => { const s = Math.abs(Math.sin(a)), c = Math.cos(a); return c < -.55 ? 0 : s > .45 ? 1 : .35; };
 /* ── 有翼骨架：脊椎、雙翼（肱骨→前臂→掌→三指）、尾、尾帶 ── */
 function wingRig(o) {
   const rig = new Rig(), F = o.front, T = o.tail;
@@ -4012,199 +4246,259 @@ function humanMesh(lod) {
   cb.rigid('chest', g => { g.box([0, 1.38, -.15], [.13, .17, .07], [.4, 0, 0, 1]); g.lathe([[0, 0], [.03, 0], [.03, .06], [0, .06]], 8, { off: [.16, 1.5, .1], col: () => [1, 1, 1, 1], aux: () => [3, 1, 0, 0] }); });
   return cb.finish();
 }
-// 側向遮蔽 col.a（身體下方較暗）已在 col 中處理；以下為陸地物種
-/* ── 異星六足馬（主要地面座騎）：修長頸部、強壯六足、流線身體與尾、頭部感應觸鬚、側腹青色發光紋 ── */
+/* ───────── 以下為陸地物種（設計語彙：烘焙體色、側腹發光點與神經網、背部光肋、多層眼睛、腳爪） ───────── */
+/* ── 異星六足馬（主要地面座騎）：修長頸部、強壯六足、流線身體、頸上發光鬃帆、頭後感應觸鬚 ── */
+const D_HEX = dpal(0x2d496e, 0x9d8a70, 0x5cbcec, { nf: 2.2 });
 regSpecies({
   id: 'hexsteed', name: '異星六足馬', en: 'Hexsteed', cat: '地面草食生物', habitat: '巨木森林、林緣草地', size: 4.6, span: 0, loco: 'walk', ride: 'ground',
-  desc: '修長的六足奔跑者，頸部高舉、尾巴平衡。性情溫順，可作為主要地面座騎。頭部兩條感應觸鬚能與騎乘者建立連結。',
+  desc: '修長的六足奔跑者，頸部高舉、尾巴平衡。性情溫順，可作為主要地面座騎。頭後的感應觸鬚能與騎乘者建立連結，側腹的神經紋在奔跑時一陣陣亮起。',
   mv: { walk: 2.4, trot: 6, run: 13, sprint: 21, turn: 2.4, accel: 6, hip: 1.62, stride: 1.7 },
-  pal: { pa: C3(0x3a4f6e), pb: C3(0x9ab0b8), pc: C3(0x2e8fa8), pg: [.1, .85, 1], gi: 1.6, ptype: 1, irid: .5, bump: 1 },
+  pal: palOf(D_HEX, { gi: 1.7, irid: .5 }),
   rad: 1.1, eye: [0, .1, .25], mount: [0, .55, .15], ai: 'herd', gait: 'hex', pop: { n: 18, group: 6, habitat: 'forestEdge' },
   build(lod) {
+    const D = D_HEX, rng = mulberry(101);
     const o = {
       front: [[0, 1.75], [.7, 1.82], [1.35, 1.9], [1.75, 2.35], [2.0, 2.9], [2.2, 3.15], [2.65, 3.05], [2.95, 2.9]],
       tail: [[0, 1.75], [-.6, 1.72], [-1.2, 1.55], [-1.8, 1.35], [-2.3, 1.1], [-2.7, .9]],
       legs: [{ z: 1.2, x: .28, hy: 1.62, upper: .78, lower: .8, foot: .22, pole: -1, splay: .08 }, { z: .45, x: .3, hy: 1.58, upper: .75, lower: .78, foot: .22, pole: 1, splay: .1 }, { z: -.35, x: .3, hy: 1.6, upper: .8, lower: .8, foot: .24, pole: 1, splay: .08 }],
-      profF: t => { const neck = sstep(.35, .5, t), head = sstep(.82, .9, t); let w = mix(.42, .13, neck); w = mix(w, .14, head); if (t > .93) w *= 1 - (t - .93) * 10; const h = w * (t < .4 ? 1.25 : 1.05); return [Math.max(w, .02), Math.max(h, .02)]; },
-      profT: t => { const w = .42 * (1 - t) + .03; return [w, w * 1.15]; },
-      shapeF: (t, a) => 1 + .06 * Math.cos(a * 2) * (t < .4 ? 1 : 0),
-      glowF: (t, a) => t < .45 && Math.abs(Math.cos(a)) < .25 ? 1 : 0, glowT: (t, a) => Math.abs(Math.cos(a)) < .2 ? .8 : 0,
-      legR: (t, p) => (t < .1 ? .16 : t < .45 ? .1 - t * .06 : t < .8 ? .065 : .07),
+      profF: t => { const neck = sstep(.35, .5, t), head = sstep(.8, .88, t); let w = mix(.42, .13, neck); w = mix(w, .15, head); if (t > .93) w *= 1 - (t - .93) * 10; const h = w * (t < .4 ? 1.25 : 1.08); return [Math.max(w, .02), Math.max(h, .02)]; },
+      profT: t => { const w = .42 * Math.pow(1 - t, 1.2) + .025; return [w, w * 1.15]; },
+      shapeF: (t, a) => 1 + .06 * Math.cos(a * 2) * (t < .4 ? 1 : 0) + .04 * Math.sin(t * 90 + a * 3) * (t < .45 ? 1 : 0),
+      legR: (t, p) => (t < .1 ? .16 : t < .45 ? .1 - t * .06 : t < .8 ? .062 : .072), claw: { n: 3, spread: .38 }, clawW: .9,
     };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    // 頭部：觸鬚與耳鰭、眼睛
-    const head = R.fr[R.fr.length - 1];
-    cb.rigid(head, g => {
-      for (const sd of [-1, 1]) {
-        g.tube([[sd * .06, 3.2, 2.35], [sd * .15, 3.35, 2.1], [sd * .2, 3.25, 1.8], [sd * .12, 2.95, 1.55]], [.025, .02, .015, .01], 5, { col: () => [.3, 0, 0, 1], aux: (t) => [14, t > .6 ? 1 : .3, 0, 0] });
-        g.blob(1, q => ({ p: [sd * .11 + q[0] * .035, 3.12 + q[1] * .035, 2.62 + q[2] * .035], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
-        g.sheet(4, 3, (u, v) => ({ p: [sd * (.07 + v * .18), 3.2 + u * .15 + v * .08, 2.4 - u * .3], col: [0, 0, 0, 1], aux: [14, .5, v, u] }));
-      }
-    });
-    // 背上的短鬃脊
-    R.fr.slice(1, 4).forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos; g.sheet(3, 2, (u, v) => ({ p: [0, p[1] + .25 + v * .22 * (1 - u * .5), p[2] - .3 + u * .6], col: [0, 0, 0, 1], aux: [14, .6, u, v] })); }));
+    const R = leggedRig(o), { cb, F, T } = leggedMesh(R, o, lod, D), head = R.fr[R.fr.length - 1];
+    if (!lod) {
+      spots(F, D, rng, 95, { t0: .02, t1: .46, mask: flankMask, size: .03 });
+      spots(F, D, rng, 34, { t0: .46, t1: .8, mask: flankMask, size: .018 });
+      spots(T, D, rng, 28, { t0: .03, t1: .85, mask: flankMask, size: .022 });
+      nerveNet(F, D, rng, { t0: .05, t1: .44, r: .014, a0: 1.05, da: .34 });
+      dorsalRibs(F, D, 7, .05, .4, .011);
+      dorsalRibs(T, D, 4, .08, .5, .009, { a1: 1.1 });
+    }
+    sail(F, D, rng, { t0: .47, t1: .8, h: .2, back: .5, nu: lod ? 4 : 12, nv: lod ? 2 : 4, glow: 1, ribStep: lod ? 99 : 2 });
+    headKit(cb, F, D, rng, lod, { bone: head, eye: { t: .875, a: 1.15, r: .052, fwd: .55 }, jaw: { t0: .83, w: .075, open: .02 } });
+    // 頭後的感應觸鬚：四對，向後下方垂，交替角質與發光
+    cb.rigid(head, g => { for (const sd of [-1, 1]) for (let j = 0; j < (lod ? 1 : 4); j++) { const s = F.at(.82 - j * .012, sideA(sd, .45 + j * .12), -.01), b = s.p; g.tube([b, add(b, [sd * (.06 + j * .02), .05 - j * .02, -.25 - j * .06]), add(b, [sd * (.1 + j * .03), -.12 - j * .05, -.55 - j * .08]), add(b, [sd * (.12 + j * .03), -.42 - j * .06, -.7 - j * .08])], t => (.024 - j * .003) * (1 - t * .75), 5, { col: () => j % 2 ? [...D.glow('lumen'), 1] : [...scl(D.d, .8), .8], aux: (t) => j % 2 ? [16, 1.6 + t * 1.4, 1, j * .2 + t] : [15, 0, .45, .3] }); } });
     return { rig: R.rig, geo: cb.finish(), R };
   },
 });
-/* ── 六足草食獸 Tharel：低重心、背部發光骨板、成群遷徙 ── */
+/* ── 六足草食獸 Tharel：低重心、層疊背甲上方一道發光背帆、成群遷徙 ── */
+const D_THAREL = dpal(0x566164, 0xa18e71, 0x73eaf5, { nf: 1.8, bands: 9, bandK: .35 });
 regSpecies({
   id: 'tharel', name: '六足草食獸', en: 'Tharel Herdgrazer', cat: '地面草食生物', habitat: '林緣草地、草原', size: 5.2, loco: 'walk', ride: 'ground',
-  desc: '群居的六足草食獸，背上一排會發光的骨板用來溝通與警示。成群移動，在水邊飲水，遇到掠食者會一起奔逃。',
+  desc: '群居的六足草食獸，背上一排層疊的甲片與一道會發光的背帆，用來溝通與警示。成群移動，在水邊飲水，遇到掠食者會一起奔逃。',
   mv: { walk: 1.8, trot: 4.5, run: 9, sprint: 13, turn: 1.6, accel: 4, hip: 1.25, stride: 1.4 },
-  pal: { pa: C3(0x5a5466), pb: C3(0xa89a8c), pc: C3(0xb06ad8), pg: [.75, .35, 1], gi: 2.2, ptype: 2, irid: .2, bump: 1.4 },
+  pal: palOf(D_THAREL, { gi: 2, irid: .25, bump: 1.4 }),
   rad: 1.4, eye: [0, .2, .2], mount: [0, .75, -.1], ai: 'herd', gait: 'hex', pop: { n: 40, group: 8, habitat: 'meadow' },
   build(lod) {
+    const D = D_THAREL, rng = mulberry(202);
     const o = {
       front: [[0, 1.5], [.8, 1.6], [1.6, 1.55], [2.1, 1.35], [2.5, 1.15], [2.85, .95], [3.1, .85]],
       tail: [[0, 1.5], [-.7, 1.4], [-1.3, 1.15], [-1.8, .9], [-2.2, .7]],
       legs: [{ z: 1.6, x: .45, hy: 1.2, upper: .62, lower: .62, foot: .25, pole: -1, splay: .2 }, { z: .7, x: .5, hy: 1.2, upper: .6, lower: .62, foot: .25, pole: 1, splay: .22 }, { z: -.25, x: .48, hy: 1.25, upper: .64, lower: .64, foot: .26, pole: 1, splay: .2 }],
-      profF: t => { let w = t < .55 ? .62 + .1 * Math.sin(t / .55 * Math.PI) : mix(.4, .18, sstep(.55, .85, t)); if (t > .9) w *= 1 - (t - .9) * 8; return [Math.max(w, .03), Math.max(w * .9, .03)]; },
-      profT: t => { const w = .58 * (1 - t) + .04; return [w, w]; },
+      profF: t => { let w = t < .55 ? .62 + .1 * Math.sin(t / .55 * Math.PI) : mix(.4, .19, sstep(.55, .85, t)); if (t > .92) w *= 1 - (t - .92) * 9; return [Math.max(w, .03), Math.max(w * .9, .03)]; },
+      profT: t => { const w = .58 * Math.pow(1 - t, 1.1) + .035; return [w, w]; },
       shapeF: (t, a) => 1 + .08 * Math.max(0, Math.cos(a)) * (t < .55 ? 1 : 0),
-      glowF: (t, a) => 0, legR: (t) => (t < .1 ? .2 : t < .45 ? .14 : t < .8 ? .09 : .1),
+      legR: (t) => (t < .1 ? .2 : t < .45 ? .14 : t < .8 ? .09 : .1), claw: { n: 3, spread: .5 }, clawW: 1.1,
     };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    // 背部骨板（發光）
-    const plates = [...R.tl.slice(1, 3).reverse(), 'pelvis', ...R.fr.slice(1, 4)];
-    plates.forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos, h = .35 + .25 * Math.sin((i + .5) / plates.length * Math.PI);
-      for (const sd of [-1, 1]) g.sheet(4, 3, (u, v) => ({ p: [sd * (.06 + v * .12), p[1] + .5 + v * h, p[2] - .25 + u * .5 - v * .15], col: [.0, 0, 0, 1], aux: [14, .5 + .5 * v, u, v] })); }));
-    const head = R.fr[R.fr.length - 1];
-    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .16 + q[0] * .045, 1.05 + q[1] * .045, 2.75 + q[2] * .045], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); g.tube([[sd * .12, 1.15, 2.6], [sd * .3, 1.35, 2.4], [sd * .38, 1.5, 2.1]], [.05, .04, .02], 5, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] }); } });
+    const R = leggedRig(o), { cb, F, T } = leggedMesh(R, o, lod, D), head = R.fr[R.fr.length - 1];
+    plates(F, D, rng, { t0: .0, t1: .56, count: lod ? 3 : 5, aw: 1.05, lift: .07, nu: lod ? 4 : 8, nv: lod ? 1 : 3, seam: !lod, awFn: u => 1 - .25 * u });
+    plates(T, D, rng, { t0: .02, t1: .42, count: lod ? 1 : 3, aw: 1.0, lift: .06, nu: lod ? 4 : 8, nv: lod ? 1 : 3, seam: !lod, awFn: u => 1 - .4 * u });
+    sail(F, D, rng, { t0: .04, t1: .54, h: .5, back: .2, nu: lod ? 5 : 14, nv: lod ? 2 : 5, glow: 1.1, ribStep: lod ? 99 : 2, a0: 0 });
+    if (!lod) {
+      spots(F, D, rng, 90, { t0: .03, t1: .62, mask: (t, a) => Math.abs(Math.sin(a)) > .75 && Math.cos(a) > -.6 ? 1 : 0, size: .032 });
+      spots(T, D, rng, 30, { t0: .05, t1: .8, mask: (t, a) => Math.abs(Math.sin(a)) > .6 ? 1 : 0, size: .026 });
+      nerveNet(F, D, rng, { t0: .06, t1: .55, r: .017, a0: 1.5, da: .28 });
+    }
+    headKit(cb, F, D, rng, lod, { bone: head, eye: { t: .84, a: 1.05, r: .06, fwd: .5 }, jaw: { t0: .79, w: .13, open: .03, teeth: 3, tl: .05 } });
+    cb.rigid(head, g => { for (const sd of [-1, 1]) {
+      const s = F.at(.8, sideA(sd, .7), -.02); spike(g, [s.p, add(s.p, [sd * .18, .2, -.22]), add(s.p, [sd * .26, .3, -.55]), add(s.p, [sd * .22, .26, -.78])], .05, lod ? 4 : 6, [...lerp3(D.k, D.d, .3), 1], [15, 0, .35, .2]);
+      if (!lod) for (let j = 0; j < 2; j++) { const b = F.at(.86 - j * .03, sideA(sd, .3), -.005).p; g.tube([b, add(b, [sd * .1, .12, -.2 - j * .1]), add(b, [sd * .16, .1, -.45 - j * .12])], t => .014 * (1 - t * .7), 4, { col: () => [...D.glow('lumen'), 1], aux: (t) => [16, 2 + t, 1, t + j * .3] }); } } });
     return { rig: R.rig, geo: cb.finish(), R };
   },
 });
-/* ── 森林獵獸 Sarnex：修長六足、可彎曲長尾、背脊刺、利爪，擅長伏擊 ── */
+/* ── 森林獵獸 Sarnex：修長六足、背上一列棘帆、尾端上下鰭帆、張開的利齒顎、帶刺的腳爪，擅長伏擊 ── */
+const D_SARNEX = dpal(0x393953, 0x957d6b, 0xa580fb, { nf: 2.6, bands: 11, bandK: .55 });
 regSpecies({
   id: 'sarnex', name: '森林獵獸', en: 'Sarnex Stalker', cat: '地面掠食生物', habitat: '巨木森林', size: 4.2, loco: 'walk', ride: 'ground',
-  desc: '六足的森林掠食者，身體修長柔韌，擅長潛伏後短距離爆發衝刺。會巡邏領地、追捕草食獸，飽食後休息一段時間。',
+  desc: '六足的森林掠食者，身體修長柔韌，背上一列棘帆、尾端有上下兩片鰭帆。擅長潛伏後短距離爆發衝刺，會巡邏領地、追捕草食獸，飽食後休息一段時間。',
   mv: { walk: 2, trot: 5, run: 14, sprint: 24, turn: 3.2, accel: 9, hip: 1.25, stride: 1.6 },
-  pal: { pa: C3(0x3c2f4a), pb: C3(0x8a7a8c), pc: C3(0x9a4ad8), pg: [.7, .3, 1], gi: 1.4, ptype: 3, irid: .4, bump: 1.2 },
+  pal: palOf(D_SARNEX, { gi: 1.6, irid: .45, bump: 1.2 }),
   rad: 1.0, eye: [0, .1, .2], mount: [0, .5, 0], ai: 'predator', gait: 'hex', pop: { n: 10, group: 1, habitat: 'forest' },
   build(lod) {
+    const D = D_SARNEX, rng = mulberry(303);
     const o = {
       front: [[0, 1.3], [.6, 1.35], [1.2, 1.3], [1.6, 1.38], [1.95, 1.4], [2.35, 1.3]],
       tail: [[0, 1.3], [-.6, 1.28], [-1.2, 1.2], [-1.8, 1.15], [-2.4, 1.2], [-3.0, 1.35], [-3.5, 1.5]],
       legs: [{ z: 1.15, x: .3, hy: 1.12, upper: .62, lower: .62, foot: .3, pole: -1, splay: .2 }, { z: .45, x: .32, hy: 1.12, upper: .6, lower: .6, foot: .28, pole: 1, splay: .25 }, { z: -.3, x: .3, hy: 1.16, upper: .66, lower: .64, foot: .3, pole: 1, splay: .22 }],
-      profF: t => { let w = t < .6 ? .34 + .06 * Math.sin(t / .6 * Math.PI) : mix(.24, .16, sstep(.6, .8, t)); if (t > .85) w *= 1 - (t - .85) * 6; return [Math.max(w, .02), Math.max(w * 1.05, .02)]; },
-      profT: t => { const w = .3 * (1 - t) + .025; return [w, w]; },
-      glowT: (t, a) => (Math.cos(a) > .85 && (t * 10 % 1) < .4) ? 1 : 0, legR: (t) => (t < .1 ? .14 : t < .45 ? .1 : t < .8 ? .06 : .07),
+      profF: t => { let w = t < .6 ? .34 + .06 * Math.sin(t / .6 * Math.PI) : mix(.24, .17, sstep(.6, .78, t)); if (t > .86) w *= 1 - (t - .86) * 6.2; return [Math.max(w, .02), Math.max(w * (t > .7 ? .85 : 1.05), .02)]; },
+      profT: t => { const w = .3 * Math.pow(1 - t, 1.3) + .02; return [w, w]; },
+      legR: (t) => (t < .1 ? .14 : t < .45 ? .1 : t < .8 ? .06 : .07), claw: { n: 3, spread: .55, spur: 1 }, clawW: 1.15,
     };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    const spines = [...R.fr.slice(0, 4)]; spines.forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos; for (let k = 0; k < 3; k++) g.tube([[0, p[1] + .25, p[2] - .2 + k * .2], [0, p[1] + .55 - k * .05, p[2] - .35 + k * .2]], [.04, .005], 4, { col: () => [0, 0, 0, 1], aux: () => [13, .3, 0, 0] }); }));
-    const head = R.fr[R.fr.length - 1];
-    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .14 + q[0] * .04, 1.5 + q[1] * .03, 2.3 + q[2] * .04], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); for (let k = 0; k < 4; k++) g.tube([[sd * .1, 1.25, 2.55 - k * .07], [sd * .1, 1.15, 2.57 - k * .07]], [.012, .002], 3, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] }); g.tube([[sd * .1, 1.55, 2.0], [sd * .3, 1.75, 1.6], [sd * .35, 1.7, 1.2]], [.03, .02, .004], 4, { col: () => [0, 0, 0, 1], aux: () => [13, .5, 0, 0] }); } });
+    const R = leggedRig(o), { cb, F, T } = leggedMesh(R, o, lod, D), head = R.fr[R.fr.length - 1];
+    sail(F, D, rng, { t0: .02, t1: .66, h: .34, back: .55, pw: .6, nu: lod ? 5 : 16, nv: lod ? 2 : 4, glow: .9, ribStep: lod ? 99 : 1, ribR: .012 });
+    sail(T, D, rng, { t0: .5, t1: .98, h: .32, back: .4, nu: lod ? 3 : 10, nv: lod ? 2 : 4, glow: 1.2, ribStep: lod ? 99 : 2 });
+    sail(T, D, rng, { t0: .58, t1: .98, h: .24, back: .35, a0: Math.PI, nu: lod ? 3 : 8, nv: lod ? 2 : 3, glow: 1.2, ribs: false });
+    if (!lod) {
+      spots(F, D, rng, 70, { t0: .03, t1: .7, mask: flankMask, size: .022, kind: (i) => i % 5 ? 'lumen' : 'pulse' });
+      spots(T, D, rng, 40, { t0: .03, t1: .9, mask: flankMask, size: .018 });
+      nerveNet(F, D, rng, { t0: .06, t1: .6, r: .011, a0: 1.15, da: .32 });
+      dorsalRibs(T, D, 6, .06, .6, .008, { kind: 'nerve', a1: 1.2 });
+    }
+    headKit(cb, F, D, rng, lod, { bone: head, eye: { t: .835, a: .78, r: .046, fwd: 1.1, warm: .8 }, jaw: { t0: .74, w: .11, open: .11, teeth: 7, tl: .07, a: 2.0 } });
+    cb.rigid(head, g => { for (const sd of [-1, 1]) {
+      const s = F.at(.76, sideA(sd, .55), -.01); spike(g, [s.p, add(s.p, [sd * .16, .12, -.3]), add(s.p, [sd * .2, .08, -.62])], .035, lod ? 4 : 6, [...lerp3(D.k, D.d, .2), 1], [15, 0, .35, .2]);
+      if (!lod) for (let k = 0; k < 3; k++) { const b = F.at(.93, sideA(sd, 1.6 + k * .2), -.005).p; g.tube([b, add(b, [sd * .12, -.02 - k * .03, .05]), add(b, [sd * .26, -.08 - k * .05, -.04])], t => .006 * (1 - t * .8), 3, { col: () => [...D.glow('nerve'), 1], aux: (t) => [16, 1.5 + t * 2, 1, t] }); } } });
     return { rig: R.rig, geo: cb.finish(), R };
   },
 });
-/* ── 晶背蟹：八足、兩螯、甲殼上長出會折射光的水晶 ── */
+/* ── 晶背蟹：八足、兩螯、拱起的甲殼上長出會發光的礦物水晶、柄眼 ── */
+const D_CRAB = dpal(0x3a3c66, 0x8a8aca, 0xae96ff, { nf: 9 });
 regSpecies({
   id: 'crab', name: '晶背蟹', en: 'Crystalback Crab', cat: '淺海生物', habitat: '海岸沙灘、潮間帶、礁岩', size: .9, loco: 'walk',
-  desc: '甲殼上長著礦物水晶的蟹類，在沙灘與礁岩間覓食碎屑。受驚時橫向急逃，可以在淺水中行走。',
+  desc: '甲殼上長著礦物水晶的蟹類，在沙灘與礁岩間覓食碎屑。受驚時橫向急逃，可以在淺水中行走。夜裡水晶會透出淡紫色的光。',
   mv: { walk: .6, trot: 1.4, run: 2.6, sprint: 3.4, turn: 3, accel: 6, hip: .32, stride: .35, amphib: 1 },
-  pal: { pa: C3(0x7a5a8a), pb: C3(0xc8a0a0), pc: C3(0x8ad0ff), pg: [.5, .8, 1], gi: 1.5, ptype: 2, irid: .6, bump: 1 },
+  pal: palOf(D_CRAB, { gi: 1.6, irid: .7 }),
   rad: .5, eye: [0, .12, .2], ai: 'critter', gait: 'oct', pop: { n: 40, group: 6, habitat: 'beach' },
   build(lod) {
+    const D = D_CRAB, rng = mulberry(404);
     const o = {
       front: [[0, .38], [.2, .4], [.38, .36], [.45, .3]], tail: [[0, .38], [-.2, .37], [-.32, .33]],
       legs: [0, 1, 2, 3].map(k => ({ z: .2 - k * .15, x: .28, hy: .34, upper: .3, lower: .34, foot: .05, pole: 1, splay: .25 })),
       profF: t => [mix(.38, .2, t), mix(.17, .1, t)], profT: t => [mix(.38, .1, t), mix(.17, .06, t)],
-      shapeF: (t, a) => 1 + .15 * Math.cos(a) * Math.cos(a), legR: t => t < .3 ? .035 : .022,
+      shapeF: (t, a) => 1 + .15 * Math.cos(a) * Math.cos(a), legR: t => t < .3 ? .035 : t < .85 ? .022 : .016, claws: false,
     };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    const R = leggedRig(o), { cb } = leggedMesh(R, o, lod, D);
+    const kc = [...lerp3(D.d, D.g, .12), 1];
     cb.rigid('pelvis', g => {
-      g.blob(lod ? 1 : 2, q => ({ p: [q[0] * .42, .4 + Math.max(q[1], -.2) * .17, q[2] * .36], col: [0, 0, 0, 1], aux: [10, 0, q[0], 0] }));
-      const r = mulberry(5); for (let k = 0; k < (lod ? 4 : 10); k++) { const a = r() * TAU, d = r() * .25, p = [Math.cos(a) * d, .52, Math.sin(a) * d], q = qFromY(norm([Math.cos(a) * .4, 1, Math.sin(a) * .4])), b = g.n; g.lathe([[.04, 0], [.04, .1 + r() * .12], [0, .2 + r() * .12]], 6, { col: () => [0, 0, 0, 1], aux: () => [3, .7, 0, 0] }); g.xform(b, p, q); }
-      for (const sd of [-1, 1]) { g.tube([[sd * .3, .38, .25], [sd * .38, .45, .45], [sd * .2, .42, .62]], [.05, .05, .035], 6, { col: () => [0, 0, 0, 1], aux: () => [10, 0, 0, 0] }); g.blob(1, q => ({ p: [sd * .2 + q[0] * .09, .42 + q[1] * .06, .7 + q[2] * .13], col: [0, 0, 0, 1], aux: [10, 0, 0, 0] })); g.tube([[sd * .07, .45, .36], [sd * .09, .56, .4]], [.015, .012], 4, { col: () => [0, 0, 0, 1], aux: () => [13, 0, 0, 0] }); g.blob(1, q => ({ p: [sd * .09 + q[0] * .025, .57 + q[1] * .025, .4 + q[2] * .025], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); }
+      // 甲殼：拱起的盾形，邊緣鋸齒，背面有放射狀紋（烘焙在頂點色）
+      g.blob(lod ? 1 : 3, q => { const a = Math.atan2(q[2], q[0]), saw = 1 + .06 * Math.max(0, Math.sin(a * 9)) * (1 - Math.abs(q[1])), y = Math.max(q[1], -.25), p = [q[0] * .44 * saw, .4 + y * .18 + (q[1] > 0 ? .04 * (1 - q[0] * q[0]) : 0), q[2] * .37 * saw];
+        const n = vnoise3(p[0] * 14, p[1] * 14, p[2] * 14, 2), ray = Math.pow(Math.abs(Math.sin(a * 6)), 6), c = lerp3(lerp3(D.v, D.d, sstep(-.3, .4, q[1])), D.g, ray * .25 * sat(q[1] * 2)); return { p, col: [...scl(c, .8 + .35 * n), .5 + .5 * sat(q[1] + .5)], aux: [15, 0, .32, .7] }; });
+      // 水晶簇：六角柱，發光
+      const r = mulberry(5); for (let k = 0; k < (lod ? 4 : 13); k++) { const a = r() * TAU, d = Math.sqrt(r()) * .24, p = [Math.cos(a) * d, .55 - d * .35, Math.sin(a) * d * .9], q = qFromY(norm([Math.cos(a) * (.3 + d), 1, Math.sin(a) * (.3 + d)])), b = g.n, hh = .08 + r() * .16; const cs = 1.4 + r(), cph = r(); g.lathe([[.035, 0], [.04, hh * .3], [.036, hh], [0, hh + .06]], 6, { col: () => [...lerp3(D.g, [.85, .8, 1], .4), 1], aux: () => [16, cs, 0, cph] }); g.xform(b, p, q); }
+      for (const sd of [-1, 1]) {
+        // 螯：上臂、前臂、兩片鉗
+        g.tube([[sd * .3, .38, .25], [sd * .38, .45, .45], [sd * .22, .43, .6]], t => .052 - t * .015, 7, { col: () => kc, aux: () => [15, 0, .35, .6] });
+        ellip(g, [sd * .2, .43, .7], [.085, .06, .13], kc, [15, 0, .3, .7], 1);
+        spike(g, [[sd * .2, .45, .78], [sd * .17, .45, .9], [sd * .12, .43, .97]], .035, 5, [...D.k, 1], [15, 0, .3, 0]);
+        spike(g, [[sd * .23, .39, .78], [sd * .2, .37, .88], [sd * .15, .38, .93]], .028, 5, [...D.k, 1], [15, 0, .3, 0]);
+        // 柄眼
+        g.tube([[sd * .07, .45, .36], [sd * .09, .53, .4], [sd * .1, .58, .41]], t => .016, 5, { col: () => kc, aux: () => [15, 0, .4, 0] });
+        if (lod) ellip(g, [sd * .1, .6, .42], [.025, .025, .025], [.02, .02, .03, 1], [12, 0, 0, 0], 0); else eye(g, D, [sd * .1, .6, .41], [sd * .4, .3, 1], .024, { brow: false, warm: .2 });
+      }
     });
     return { rig: R.rig, geo: cb.finish(), R };
   },
 });
-/* ── 河岸兩棲獸：鰓狀羽飾、腳蹼、長尾，陸地與水中皆可活動 ── */
+/* ── 河岸兩棲獸：羽狀發光外鰓、背鰭與尾鰭帆、大眼、腳蹼，陸地與水中皆可活動 ── */
+const D_AMPHI = dpal(0x325d62, 0xa6a589, 0x7bffe1, { nf: 7, bands: 6, bandK: .4 });
 regSpecies({
   id: 'amphib', name: '河岸兩棲獸', en: 'Rivermire Amphibian', cat: '兩棲生物', habitat: '河岸、湖邊、淺海', size: 1.4, loco: 'walk',
-  desc: '有羽狀外鰓與腳蹼的兩棲動物，在河岸與淺水之間活動。在水中以長尾擺動推進，上岸後四足爬行。',
+  desc: '有羽狀發光外鰓與腳蹼的兩棲動物，在河岸與淺水之間活動。在水中以長尾與尾鰭帆擺動推進，上岸後四足爬行。',
   mv: { walk: .7, trot: 1.6, run: 3, sprint: 4, turn: 2.6, accel: 5, hip: .3, stride: .4, amphib: 1, swim: 2.5 },
-  pal: { pa: C3(0x3d7a7a), pb: C3(0xd0c890), pc: C3(0xff7ad8), pg: [.2, .9, 1], gi: 1.4, ptype: 2, irid: .7, bump: .8 },
+  pal: palOf(D_AMPHI, { gi: 1.5, irid: .75, bump: .8 }),
   rad: .5, eye: [0, .1, .1], ai: 'amphib', gait: 'quad', pop: { n: 24, group: 4, habitat: 'shore' },
   build(lod) {
+    const D = D_AMPHI, rng = mulberry(505);
     const o = {
       front: [[0, .32], [.25, .34], [.45, .33], [.6, .32], [.72, .28]], tail: [[0, .32], [-.25, .3], [-.5, .27], [-.75, .24], [-1.0, .22]],
       legs: [{ z: .38, x: .14, hy: .27, upper: .15, lower: .15, foot: .09, pole: -1, splay: .14 }, { z: -.05, x: .14, hy: .27, upper: .16, lower: .15, foot: .1, pole: 1, splay: .14 }],
-      profF: t => { let w = t < .6 ? .14 + .03 * Math.sin(t / .6 * Math.PI) : mix(.13, .1, t); if (t > .9) w *= 1 - (t - .9) * 7; return [Math.max(w * 1.15, .01), Math.max(w * .8, .01)]; },
-      profT: t => { const w = .12 * (1 - t) + .01; return [w * .6, w * 1.4]; }, glowT: (t, a) => Math.abs(Math.cos(a)) > .9 ? 1 : 0,
-      legR: t => t < .2 ? .045 : .03,
+      profF: t => { let w = t < .6 ? .14 + .03 * Math.sin(t / .6 * Math.PI) : mix(.135, .11, t); if (t > .9) w *= 1 - (t - .9) * 7; return [Math.max(w * 1.15, .01), Math.max(w * .8, .01)]; },
+      profT: t => { const w = .12 * (1 - t) + .01; return [w * .6, w * 1.4]; },
+      legR: t => t < .2 ? .045 : t < .85 ? .03 : .026, claw: { n: 4, spread: .7 }, clawW: .9,
     };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    const head = R.fr[R.fr.length - 1];
-    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .09 + q[0] * .035, .4 + q[1] * .035, .62 + q[2] * .035], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); for (let k = 0; k < 3; k++) g.sheet(3, 2, (u, v) => ({ p: [sd * (.12 + u * .16), .36 + k * .05 + u * .06, .5 - k * .03 - u * .05 + v * .05], col: [0, 0, 0, 1], aux: [14, .8, u, v] })); } });
+    const R = leggedRig(o), { cb, F, T } = leggedMesh(R, o, lod, D), head = R.fr[R.fr.length - 1];
+    sail(F, D, rng, { t0: .08, t1: .7, h: .07, back: .3, nu: lod ? 4 : 10, nv: lod ? 1 : 3, glow: 1.3, ribStep: lod ? 99 : 2 });
+    sail(T, D, rng, { t0: .02, t1: 1, h: .13, back: .25, pw: .6, nu: lod ? 4 : 12, nv: lod ? 2 : 4, glow: 1.3, ribStep: lod ? 99 : 3 });
+    sail(T, D, rng, { t0: .3, t1: 1, h: .09, back: .25, a0: Math.PI, nu: lod ? 3 : 9, nv: lod ? 1 : 3, glow: 1.3, ribs: false });
+    if (!lod) {
+      spots(F, D, rng, 60, { t0: .03, t1: .9, mask: (t, a) => Math.cos(a) > -.3 ? 1 : 0, size: .011, kind: (i) => i % 4 ? 'lumen' : 'nerve' });
+      spots(T, D, rng, 26, { t0: .03, t1: .8, mask: flankMask, size: .009 });
+      nerveNet(F, D, rng, { t0: .08, t1: .62, r: .004, a0: 1.35, da: .3, rows: 1 });
+    }
+    headKit(cb, F, D, rng, lod, { bone: head, eye: { t: .82, a: .62, r: .036, fwd: .25, sink: .2, warm: .6 }, jaw: { t0: .76, w: .075, open: .025, teeth: lod ? 0 : 6, tl: .014, a: 1.9 } });
+    // 外鰓：每側三支羽狀鰓枝（發光羽片）
+    cb.rigid(head, g => { const s0 = F.at(.72, 0); for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const s = F.at(.72 - k * .02, sideA(sd, .9 + k * .25)), b = s.p, d = norm(add(s.n, [0, .3 - k * .2, -.6])), L = .17 - k * .025, e = add(b, scl(d, L));
+      g.tube([b, lerp3(b, e, .5), e], t => .012 * (1 - t * .6), 4, { col: () => [...scl(D.d, .9), .8], aux: () => [15, 0, .45, .4] });
+      if (!lod) for (let f = 1; f < 7; f++) { const q = lerp3(b, e, f / 7), fl = .05 * (1 - f / 9); for (const up of [-1, 1]) g.tube([q, add(q, add(scl(d, fl * .5), [0, up * fl, 0]))], t => .005 * (1 - t * .7), 3, { col: () => [...D.glow(f % 3 ? 'lumen' : 'pulse'), 1], aux: (t) => [16, 1.6 + t, 0, f * .13 + k] }); }
+    } });
     return { rig: R.rig, geo: cb.finish(), R };
   },
 });
-/* ── 發光角鹿 Neravi：修長四肢、高舉的頸、分枝狀發光長角，背脊一列螢光點，成群在草原奔跑 ── */
+/* ── 發光角鹿 Neravi：修長四肢、高舉的頸、角質主幹加發光分叉的長角、背上一身斑點 ── */
+const D_NERAVI = dpal(0x63554e, 0xc1a886, 0xff89f2, { nf: 4.5, acc: .3 });
 regSpecies({
   id: 'neravi', name: '發光角鹿', en: 'Neravi', cat: '地面草食生物', habitat: '林緣草地、草原', size: 2.4, loco: 'walk',
-  desc: '輕盈的四足草食獸，頭上一對分枝狀長角會隨心跳發出青藍色光。成群在草原與林緣吃草，受驚時整群跳躍奔逃，夜裡遠遠就能看到一片移動的光角。',
+  desc: '輕盈的四足草食獸，角質長角的每根分叉都會隨心跳發出粉紫色光，背上一身會發光的斑點。成群在草原與林緣吃草，受驚時整群跳躍奔逃，夜裡遠遠就能看到一片移動的光角。',
   mv: { walk: 1.6, trot: 4.2, run: 10, sprint: 15, turn: 2.8, accel: 7, hip: 1.18, stride: 1.15 },
-  pal: { pa: C3(0x5e4e78), pb: C3(0xd8ccc0), pc: C3(0x4ad0ff), pg: [.3, .85, 1], gi: 1.4, ptype: 2, irid: .35, bump: .8 },
+  pal: palOf(D_NERAVI, { gi: 1.5, irid: .35, bump: .8 }),
   rad: .55, eye: [0, .1, .15], ai: 'herd', gait: 'quad', pop: { n: 24, group: 6, habitat: 'meadow' },
   build(lod) {
+    const D = D_NERAVI, rng = mulberry(606);
     const o = {
       front: [[0, 1.3], [.45, 1.36], [.85, 1.4], [1.05, 1.62], [1.2, 1.92], [1.32, 2.12], [1.55, 2.16], [1.78, 2.06]],
       tail: [[0, 1.3], [-.35, 1.32], [-.6, 1.22], [-.75, 1.08]],
       legs: [{ z: .78, x: .17, hy: 1.2, upper: .6, lower: .6, foot: .1, pole: -1, splay: .03 }, { z: -.12, x: .17, hy: 1.22, upper: .62, lower: .62, foot: .1, pole: 1, splay: .03 }],
       profF: t => { const neck = sstep(.33, .45, t), head = sstep(.78, .86, t); let w = mix(.27 + .03 * Math.sin(Math.min(t / .33, 1) * Math.PI), .085, neck); w = mix(w, .1, head); if (t > .92) w *= 1 - (t - .92) * 9; return [Math.max(w * .9, .015), Math.max(w * 1.15, .015)]; },
       profT: t => { const w = .2 * (1 - t) + .02; return [w * .8, w]; },
-      glowF: (t, a) => t < .42 && Math.cos(a) > .55 && Math.sin(t * 70) > .5 ? 1 : 0,
-      legR: t => (t < .1 ? .1 : t < .45 ? .065 - t * .03 : t < .85 ? .035 : .04),
+      legR: t => (t < .1 ? .1 : t < .45 ? .065 - t * .03 : t < .85 ? .035 : .04), claw: { n: 2, spread: .16 }, clawW: .85,
     };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    const head = R.fr[R.fr.length - 1];
+    const R = leggedRig(o), { cb, F, T } = leggedMesh(R, o, lod, D), head = R.fr[R.fr.length - 1];
+    if (!lod) {
+      spots(F, D, rng, 85, { t0: .02, t1: .42, mask: (t, a) => Math.cos(a) > -.1 ? 1 : 0, size: .02, kind: (i) => i % 6 ? 'lumen' : 'pulse' });
+      spots(F, D, rng, 20, { t0: .42, t1: .76, mask: flankMask, size: .011 });
+      dorsalRibs(F, D, 6, .04, .36, .007, { a1: 1.15 });
+      nerveNet(F, D, rng, { t0: .05, t1: .36, r: .007, a0: 1.35, da: .3, rows: 1, segs: 2 });
+    }
+    headKit(cb, F, D, rng, lod, { bone: head, eye: { t: .86, a: 1.25, r: .042, fwd: .4, warm: .3 }, jaw: { t0: .87, w: .045, open: .012 } });
     cb.rigid(head, g => {
       for (const sd of [-1, 1]) {
-        g.blob(1, q => ({ p: [sd * .085 + q[0] * .03, 2.2 + q[1] * .03, 1.7 + q[2] * .03], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
-        g.sheet(3, 2, (u, v) => ({ p: [sd * (.07 + u * .16), 2.24 + u * .08 + v * .05, 1.52 - u * .1 + v * .04], col: [0, 0, 0, 1], aux: [14, .4, u, v] }));
-        // 分枝狀發光長角：主幹向後上方彎，沿途長出向前的分叉
-        const beam = [[sd * .05, 2.25, 1.56], [sd * .15, 2.48, 1.47], [sd * .25, 2.72, 1.39], [sd * .3, 2.95, 1.3], [sd * .27, 3.16, 1.22]];
-        g.tube(beam, [.034, .028, .022, .015, .006], lod ? 4 : 6, { col: () => [0, 0, 0, 1], aux: () => [3, 1, 0, 0] });
-        for (let k = 1; k < 4; k++) { const b = beam[k], L = .26 - k * .04; g.tube([b, [b[0] + sd * .05, b[1] + L * .7, b[2] + L * .65], [b[0] + sd * .07, b[1] + L * 1.05, b[2] + L * .7]], [.016, .009, .003], lod ? 3 : 5, { col: () => [0, 0, 0, 1], aux: () => [3, 1, 0, 0] }); }
+        // 耳朵：葉片狀，內側淡色
+        const es = F.at(.84, sideA(sd, .55)), eb = es.p; g.sheet(4, 3, (u, v) => { const w = Math.sin(Math.PI * v) * .055 * (1 - u * .6); return { p: add(eb, [sd * (u * .17), u * .07 + (v - .5) * w * 2 * .3, -u * .08 + (v - .5) * w * 2]), col: [...lerp3(D.d, D.v, v * .6), .8], aux: [15, 0, .5, .2] }; });
+        // 分枝長角：角質主幹（向後上方彎）＋向前的發光分叉
+        const beam = [add(F.at(.86, sideA(sd, .35)).p, [0, -.01, 0])]; for (const q of [[sd * .1, .23, -.09], [sd * .2, .47, -.17], [sd * .25, .7, -.26], [sd * .22, .91, -.34]]) beam.push(add(beam[0], q));
+        g.tube(beam, t => .032 * (1 - t * .8), lod ? 4 : 7, { col: () => [...lerp3(D.k, D.d, .25), 1], aux: () => [15, 0, .4, .2] });
+        for (let k = 1; k < 5; k++) { const b = beam[k], L = .27 - k * .035; g.tube([b, add(b, [sd * .04, L * .62, L * .55]), add(b, [sd * .07, L * 1.05, L * .62])], t => .014 * (1 - t * .75), lod ? 3 : 5, { col: () => [...D.glow(k % 2 ? 'lumen' : 'pulse'), 1], aux: (t) => [16, 1.6 + t * 2.2, 1, k * .2 + t] }); }
+        g.tube([beam[3], beam[4], add(beam[4], [sd * -.03, .1, -.04])], t => .012 * (1 - t * .8), lod ? 3 : 5, { col: () => [...D.glow('lumen'), 1], aux: (t) => [16, 2.2 + t, 1, t] });
       }
     });
     return { rig: R.rig, geo: cb.finish(), R };
   },
 });
-/* ── 重甲犀獸 Korun：一片片重疊的背甲、鼻端巨角與額上短角，粗壯四肢，甲殼縫隙透出琥珀微光 ── */
+/* ── 重甲犀獸 Korun：層層重疊的背甲（縫隙發光）、背上低矮的棘帆、鼻端巨角與額上短角，粗壯四肢 ── */
+const D_KORUN = dpal(0x544c62, 0x9e816b, 0x65d8fe, { nf: 1.6 });
 regSpecies({
   id: 'korun', name: '重甲犀獸', en: 'Korun Plateback', cat: '地面草食生物', habitat: '林緣草地、草原', size: 5.6, loco: 'walk',
-  desc: '全身覆蓋多層重疊甲殼的重型草食獸，鼻端一根巨大犄角、額上兩支短角。步伐緩慢沉重，遇到威脅時低頭以角衝撞。甲殼縫隙在入夜後透出琥珀色微光。',
+  desc: '全身覆蓋多層重疊甲殼的重型草食獸，鼻端一根巨大犄角、額上兩支短角。步伐緩慢沉重，遇到威脅時低頭以角衝撞。甲殼縫隙與背上的棘帆在入夜後透出青藍色微光。',
   mv: { walk: 1.1, trot: 2.6, run: 5.5, sprint: 8, turn: 1.0, accel: 2.4, hip: 1.32, stride: 1.05 },
-  pal: { pa: C3(0x4c4a56), pb: C3(0x9a9080), pc: C3(0xc89058), pg: [1, .62, .25], gi: 1.5, ptype: 1, irid: .15, bump: 1.8 },
+  pal: palOf(D_KORUN, { gi: 1.6, irid: .2, bump: 1.8 }),
   rad: 1.6, eye: [0, .1, .2], ai: 'herd', gait: 'quad', pop: { n: 10, group: 3, habitat: 'meadow' },
   build(lod) {
+    const D = D_KORUN, rng = mulberry(707);
     const o = {
       front: [[0, 1.75], [.8, 1.85], [1.5, 1.8], [2.0, 1.6], [2.35, 1.4], [2.7, 1.25], [2.95, 1.2]],
       tail: [[0, 1.75], [-.7, 1.68], [-1.3, 1.45], [-1.75, 1.2], [-2.05, 1.0]],
       legs: [{ z: 1.35, x: .5, hy: 1.35, upper: .66, lower: .62, foot: .3, pole: -1, splay: .14 }, { z: -.45, x: .52, hy: 1.4, upper: .7, lower: .64, foot: .3, pole: 1, splay: .14 }],
       profF: t => { let w = t < .5 ? .86 + .08 * Math.sin(t / .5 * Math.PI) : mix(.62, .36, sstep(.5, .85, t)); if (t > .9) w *= 1 - (t - .9) * 7; return [Math.max(w, .04), Math.max(w * .92, .04)]; },
-      profT: t => { const w = .72 * (1 - t) + .05; return [w, w * .9]; },
+      profT: t => { const w = .72 * Math.pow(1 - t, 1.1) + .05; return [w, w * .9]; },
       shapeF: (t, a) => 1 + .06 * Math.max(0, Math.cos(a)),
-      legR: t => (t < .1 ? .3 : t < .45 ? .22 : t < .85 ? .17 : .19),
+      legR: t => (t < .1 ? .3 : t < .45 ? .22 : t < .85 ? .17 : .19), claw: { n: 3, spread: .45 }, clawW: .8,
     };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    // 背甲：沿脊椎由尾到肩一片片弧形甲殼（前後重疊），後緣有一道發光縫
-    const bones = [...R.tl.slice(1).reverse(), 'pelvis', ...R.fr.slice(1, 4)];
-    bones.forEach((b, i) => cb.rigid(b, g => {
-      const p = R.rig.b[R.rig.i(b)].pos, z = p[2];
-      const w = z >= 0 ? o.profF(Math.min(z / 2.95, 1))[0] : o.profT(Math.min(-z / 2.05, 1))[0], r = w * 1.12 + .04, L = .5 + w * .35;
-      g.sheet(lod ? 5 : 10, lod ? 2 : 3, (u, v) => { const ph = mix(.08, .92, u) * Math.PI; return { p: [Math.cos(ph) * r, p[1] + Math.sin(ph) * r * .96 + (1 - v) * .05, z - L * .45 + v * L + Math.sin(ph) * .08], col: [0, 0, 0, 1], aux: [10, 0, u, v] }; });
-      if (!lod) g.sheet(8, 1, (u, v) => { const ph = mix(.12, .88, u) * Math.PI, rr = r - .03; return { p: [Math.cos(ph) * rr, p[1] + Math.sin(ph) * rr * .96, z - L * .45 - .02 + v * .06], col: [0, 0, 0, 1], aux: [3, .5, 0, 0] }; });
-    }));
-    const head = R.fr[R.fr.length - 1];
+    const R = leggedRig(o), { cb, F, T } = leggedMesh(R, o, lod, D), head = R.fr[R.fr.length - 1];
+    plates(F, D, rng, { t0: -.02, t1: .62, count: lod ? 3 : 6, aw: 1.55, lift: .11, nu: lod ? 5 : 10, nv: lod ? 1 : 3, seam: !lod, seamR: .016, awFn: u => 1 - .2 * u, dark: .85 });
+    plates(T, D, rng, { t0: .02, t1: .62, count: lod ? 2 : 4, aw: 1.4, lift: .1, nu: lod ? 5 : 10, nv: lod ? 1 : 3, seam: !lod, seamR: .014, awFn: u => 1 - .35 * u, dark: .85 });
+    sail(F, D, rng, { t0: .04, t1: .5, h: .32, back: .3, pw: .9, nu: lod ? 4 : 10, nv: lod ? 2 : 3, glow: 1, ribStep: lod ? 99 : 2, a0: 0 });
+    if (!lod) {
+      spots(F, D, rng, 60, { t0: .05, t1: .62, mask: (t, a) => Math.cos(a) < .1 && Math.cos(a) > -.75 ? 1 : 0, size: .035 });
+      nerveNet(F, D, rng, { t0: .06, t1: .6, r: .02, a0: 1.85, da: .24, rows: 1 });
+    }
+    headKit(cb, F, D, rng, lod, { bone: head, eye: { t: .8, a: 1.25, r: .055, fwd: .5, warm: .7 }, jaw: { t0: .8, w: .2, open: .03, teeth: lod ? 0 : 3, tl: .06 } });
     cb.rigid(head, g => {
-      g.tube([[0, 1.42, 2.88], [0, 1.72, 3.1], [0, 2.02, 3.18], [0, 2.22, 3.12]], [.14, .09, .045, .008], lod ? 5 : 8, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] });
-      for (const sd of [-1, 1]) {
-        g.tube([[sd * .2, 1.58, 2.5], [sd * .34, 1.8, 2.44], [sd * .42, 1.95, 2.3]], [.065, .035, .006], lod ? 4 : 6, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] });
-        g.blob(1, q => ({ p: [sd * .3 + q[0] * .04, 1.42 + q[1] * .04, 2.6 + q[2] * .04], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
-      }
+      const kc = [...lerp3(D.k, [.78, .72, .62], .3), 1], n0 = F.at(.94, 0, -.03).p;
+      spike(g, [n0, add(n0, [0, .3, .2]), add(n0, [0, .62, .25]), add(n0, [0, .85, .14])], .16, lod ? 5 : 9, kc, [15, 0, .3, .3]);
+      if (!lod) dome(g, add(n0, [0, .25, .24]), norm([0, .3, 1]), .035, .05, .02, [...D.glow('lumen'), 1], [16, 2.4, 0, .2]);
+      for (const sd of [-1, 1]) { const b = F.at(.82, sideA(sd, .5), -.03).p; spike(g, [b, add(b, [sd * .12, .2, -.04]), add(b, [sd * .22, .38, -.16])], .07, lod ? 4 : 6, kc, [15, 0, .3, .3]); }
     });
     return { rig: R.rig, geo: cb.finish(), R };
   },
@@ -6068,7 +6362,7 @@ const Preview = {
       const ax = tv[a * 6], ay = tv[a * 6 + 1], bx = tv[b * 6], by = tv[b * 6 + 1], cxp = tv[c3 * 6], cyp = tv[c3 * 6 + 1];
       const area = (bx - ax) * (cyp - ay) - (by - ay) * (cxp - ax);
       const o = a * S, mat = Math.round(V[o + 12]), crr = V[o + 8];
-      const two = mat === 11 || mat === 14 || mat === 1 || mat === 4 || mat === 7;
+      const two = mat === 11 || mat === 14 || mat === 17 || mat === 1 || mat === 4 || mat === 7;
       if (area > 0 && !two) continue;
       let n0 = (tv[a * 6 + 3] + tv[b * 6 + 3] + tv[c3 * 6 + 3]), n1 = (tv[a * 6 + 4] + tv[b * 6 + 4] + tv[c3 * 6 + 4]), n2 = (tv[a * 6 + 5] + tv[b * 6 + 5] + tv[c3 * 6 + 5]);
       const nl = Math.hypot(n0, n1, n2) || 1; n0 /= nl; n1 /= nl; n2 /= nl; if (area > 0) { n0 = -n0; n1 = -n1; n2 = -n2; }
@@ -6077,14 +6371,17 @@ const Preview = {
       if (P) {
         col = mat === 10 ? mix3(P.pa, P.pc, .25) : mat === 11 || mat === 14 ? P.pc : mat === 12 ? [.02, .02, .03] : mat === 13 ? [.62, .58, .5] : mat === 3 ? P.pg : mix3(P.pa, P.pb, crr);
         if (mat === 11 || mat === 14) al = .78; if (mat === 3) em = P.gi * .5; if (V[o + 13] > .3 && (mat === 9 || mat === 11)) em = Math.max(em, V[o + 13] * .25 * (night ? 1.5 : .6));
+        if (mat === 15 || mat === 16 || mat === 17) col = [V[o + 8], V[o + 9], V[o + 10]];
+        if (mat === 16) { em = V[o + 13] * .35 * (night ? 1.4 : .9); col = scl(col, .3); }
+        if (mat === 17) { al = .8; if (V[o + 13] > .3) em = Math.max(em, V[o + 13] * .12 * (night ? 1.5 : .6)); }
         if (P.jelly) al = .55;
       } else {
         const c0 = [V[o + 8], V[o + 9], V[o + 10]];
         col = mat === 0 ? [.32 * c0[0] + .1, .24 * c0[1] + .07, .18 * c0[2] + .05] : mat === 2 ? fp.a : mat === 3 ? fp.g : mat === 8 ? fp.a : mix3(fp.a, fp.b, .5);
         if (mat === 3) em = Math.min(1.2, fp.gi * .4);
       }
-      const k = dif + rim;
-      const r = Math.min(255, (col[0] * k + em * (P ? P.pg[0] : fp.g[0])) * 300), gg = Math.min(255, (col[1] * k + em * (P ? P.pg[1] : fp.g[1])) * 300), bb = Math.min(255, (col[2] * k + em * (P ? P.pg[2] : fp.g[2])) * 300);
+      const k = dif + rim, ec = mat === 16 ? [V[o + 8], V[o + 9], V[o + 10]] : P ? P.pg : fp.g;
+      const r = Math.min(255, (col[0] * k + em * ec[0]) * 300), gg = Math.min(255, (col[1] * k + em * ec[1]) * 300), bb = Math.min(255, (col[2] * k + em * ec[2]) * 300);
       ctx.fillStyle = 'rgba(' + (r | 0) + ',' + (gg | 0) + ',' + (bb | 0) + ',' + al + ')'; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = .6;
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cxp, cyp); ctx.closePath(); ctx.fill(); if (al === 1) ctx.stroke();
     }
@@ -6276,7 +6573,8 @@ function fillGlobals(vp, ivp) {
   gset4('camF', Cam.f[0], Cam.f[1], Cam.f[2], Cam.near); gset4('camR', Cam.r[0], Cam.r[1], Cam.r[2], Cam.far);
   gset4('camU', Cam.u[0], Cam.u[1], Cam.u[2], Math.tan(Cam.fov * DEG / 2));
   gset4('res', Frame.w, Frame.h, 1 / Frame.w, 1 / Frame.h);
-  gset4('sun', Sky.sun[0], Sky.sun[1], Sky.sun[2], Sky.dusk);  // w：暮光強度 gset4('sunC', Sky.sunC[0], Sky.sunC[1], Sky.sunC[2], Sky.glow);
+  gset4('sun', Sky.sun[0], Sky.sun[1], Sky.sun[2], Sky.dusk);  // w：暮光強度
+  gset4('sunC', Sky.sunC[0], Sky.sunC[1], Sky.sunC[2], Sky.glow);  // w：生物發光強度
   gset4('moon', PLANET_DIR[0], PLANET_DIR[1], PLANET_DIR[2], 1); gset4('moonC', Sky.moonC[0], Sky.moonC[1], Sky.moonC[2], 0);
   gset4('amb', Sky.amb[0], Sky.amb[1], Sky.amb[2], Sky.expo); gset4('ambG', Sky.ambG[0], Sky.ambG[1], Sky.ambG[2], Sky.wCur.rain);
   gset('fog', Sky.fog); gset('fogC', Sky.fogC);

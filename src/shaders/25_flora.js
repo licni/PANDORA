@@ -42,7 +42,7 @@ fn frag(v: VOut) -> vec4f {
   let m: f32 = floor(v.aux.x + 0.5);
   let t: f32 = g.cam.w;
   var N: vec3f = normalize(v.n); if (!FRONT_) { N = -N; }
-  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -160.0, v.wp.y)) * 0.7 + 0.3;
+  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -160.0, v.wp.y)) * 0.52 + 0.3;
   let ph: f32 = v.hp.y;
   let pulse: f32 = 0.72 + 0.18 * sin(t * (0.35 + ph * 0.6) + ph * 40.0) + 0.1 * sin(t * (1.1 + ph) + v.aux.w * 20.0);
   let leafC: vec3f = mix(d.pa.rgb, d.pb.rgb, v.hp.x) * v.col.rgb;

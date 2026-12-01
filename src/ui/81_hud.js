@@ -95,7 +95,7 @@ const Preview = {
       const ax = tv[a * 6], ay = tv[a * 6 + 1], bx = tv[b * 6], by = tv[b * 6 + 1], cxp = tv[c3 * 6], cyp = tv[c3 * 6 + 1];
       const area = (bx - ax) * (cyp - ay) - (by - ay) * (cxp - ax);
       const o = a * S, mat = Math.round(V[o + 12]), crr = V[o + 8];
-      const two = mat === 11 || mat === 14 || mat === 1 || mat === 4 || mat === 7;
+      const two = mat === 11 || mat === 14 || mat === 17 || mat === 1 || mat === 4 || mat === 7;
       if (area > 0 && !two) continue;
       let n0 = (tv[a * 6 + 3] + tv[b * 6 + 3] + tv[c3 * 6 + 3]), n1 = (tv[a * 6 + 4] + tv[b * 6 + 4] + tv[c3 * 6 + 4]), n2 = (tv[a * 6 + 5] + tv[b * 6 + 5] + tv[c3 * 6 + 5]);
       const nl = Math.hypot(n0, n1, n2) || 1; n0 /= nl; n1 /= nl; n2 /= nl; if (area > 0) { n0 = -n0; n1 = -n1; n2 = -n2; }
@@ -104,14 +104,17 @@ const Preview = {
       if (P) {
         col = mat === 10 ? mix3(P.pa, P.pc, .25) : mat === 11 || mat === 14 ? P.pc : mat === 12 ? [.02, .02, .03] : mat === 13 ? [.62, .58, .5] : mat === 3 ? P.pg : mix3(P.pa, P.pb, crr);
         if (mat === 11 || mat === 14) al = .78; if (mat === 3) em = P.gi * .5; if (V[o + 13] > .3 && (mat === 9 || mat === 11)) em = Math.max(em, V[o + 13] * .25 * (night ? 1.5 : .6));
+        if (mat === 15 || mat === 16 || mat === 17) col = [V[o + 8], V[o + 9], V[o + 10]];
+        if (mat === 16) { em = V[o + 13] * .35 * (night ? 1.4 : .9); col = scl(col, .3); }
+        if (mat === 17) { al = .8; if (V[o + 13] > .3) em = Math.max(em, V[o + 13] * .12 * (night ? 1.5 : .6)); }
         if (P.jelly) al = .55;
       } else {
         const c0 = [V[o + 8], V[o + 9], V[o + 10]];
         col = mat === 0 ? [.32 * c0[0] + .1, .24 * c0[1] + .07, .18 * c0[2] + .05] : mat === 2 ? fp.a : mat === 3 ? fp.g : mat === 8 ? fp.a : mix3(fp.a, fp.b, .5);
         if (mat === 3) em = Math.min(1.2, fp.gi * .4);
       }
-      const k = dif + rim;
-      const r = Math.min(255, (col[0] * k + em * (P ? P.pg[0] : fp.g[0])) * 300), gg = Math.min(255, (col[1] * k + em * (P ? P.pg[1] : fp.g[1])) * 300), bb = Math.min(255, (col[2] * k + em * (P ? P.pg[2] : fp.g[2])) * 300);
+      const k = dif + rim, ec = mat === 16 ? [V[o + 8], V[o + 9], V[o + 10]] : P ? P.pg : fp.g;
+      const r = Math.min(255, (col[0] * k + em * ec[0]) * 300), gg = Math.min(255, (col[1] * k + em * ec[1]) * 300), bb = Math.min(255, (col[2] * k + em * ec[2]) * 300);
       ctx.fillStyle = 'rgba(' + (r | 0) + ',' + (gg | 0) + ',' + (bb | 0) + ',' + al + ')'; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = .6;
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cxp, cyp); ctx.closePath(); ctx.fill(); if (al === 1) ctx.stroke();
     }

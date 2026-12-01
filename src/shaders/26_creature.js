@@ -37,7 +37,7 @@ fn frag(v: VOut) -> vec4f {
   var N: vec3f = normalize(v.n); if (!FRONT_) { N = -N; }
   let V: vec3f = normalize(g.cam.xyz - v.wp);
   let t: f32 = g.cam.w; let seed: f32 = v.ci.z;
-  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -180.0, v.wp.y)) * 0.68 + 0.32;
+  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -180.0, v.wp.y)) * 0.5 + 0.32;
   let pulse: f32 = 0.7 + 0.3 * sin(t * (0.8 + seed * 0.7) + v.ci.w * 6.28 + v.uv.x * 6.0);
   let hueShift: f32 = (v.ci.y - 0.5) * 0.25;
   var pa: vec3f = d.pa.rgb * (1.0 + vec3f(hueShift, -hueShift * 0.5, -hueShift));
@@ -70,6 +70,37 @@ fn frag(v: VOut) -> vec4f {
     alb = mix(vec3f(0.62, 0.58, 0.5), pb, 0.3) * (0.75 + 0.35 * sc.r); rough = 0.4;
   } else if (m == 3.0) {
     alb = d.pg.rgb * 0.3; em = d.pg.rgb * d.pg.w * (0.4 + glowK) * pulse * 2.0;
+  } else if (m == 15.0) {
+    // 烘焙體色：頂點色就是體色（背深腹淺、斑駁、橫紋），每隻個體色相略有差異
+    alb = v.col.rgb * (1.0 + vec3f(hueShift, -hueShift * 0.5, -hueShift) * 0.7);
+    alb = alb * (0.86 + 0.28 * nz(v.uv * vec2f(90.0, 30.0) + vec2f(seed * 5.0, 0.0)).g);
+    rough = select(0.6, v.aux.z, v.aux.z > 0.01); tr = 0.1; f0 = select(0.04, 0.06, v.aux.z > 0.01 && v.aux.z < 0.4);
+    let ir15: f32 = pow(1.0 - abs(dot(N, V)), 3.0) * d.pb.w * (0.35 + v.aux.w);
+    alb = alb + vec3f(0.05, 0.1, 0.2) * ir15;
+    em = d.pg.rgb * d.pg.w * v.aux.y * glowK * pulse;
+  } else if (m == 16.0) {
+    // 發光體：呼吸（0）、沿神經流動（1）、閃爍（2），各自的相位
+    let ph: f32 = v.aux.w;
+    var pk: f32 = 0.78 + 0.22 * sin(t * (0.9 + fract(ph * 7.0) * 0.6) + ph * 6.28 + seed * 6.0);
+    if (v.aux.z > 0.5 && v.aux.z < 1.5) { pk = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(t * 2.1 - ph * 9.0 + seed * 6.0), 3.0); }
+    if (v.aux.z > 1.5) { pk = 0.55 + 0.45 * sin(t * (2.5 + fract(ph * 13.0) * 2.0) + ph * 40.0); }
+    alb = v.col.rgb * 0.22; rough = 0.25; f0 = 0.06; tr = 0.3; trC = v.col.rgb;
+    em = v.col.rgb * v.aux.y * (glowK * 0.8 + 0.06) * pk;
+  } else if (m == 17.0) {
+    // 烘焙翼膜：翅肋、細脈、後緣、點列與人字紋（顏色來自頂點色與物種發光色）
+    let u17: vec2f = v.uv;
+    let rib: f32 = sstep(0.07, 0.0, abs(fract(u17.x * 7.0 + u17.y * 0.8) - 0.5) - 0.43);
+    let fine: f32 = sstep(0.05, 0.0, abs(fract(u17.y * 6.0 + nz(u17 * 5.0 + vec2f(seed, 0.0)).r * 0.6) - 0.5) - 0.46) * 0.6;
+    let edge: f32 = sstep(0.8, 1.0, u17.y);
+    let gp: vec2f = u17 * vec2f(26.0, 8.0); let gc: vec2f = fract(gp) - 0.5; let gh: f32 = hash12(floor(gp));
+    let dots: f32 = sstep(0.24, 0.1, length(gc * vec2f(1.0, 1.6))) * step(0.42, gh) * sstep(0.12, 0.3, u17.y) * sstep(0.95, 0.75, u17.y);
+    let chv: f32 = sstep(0.06, 0.015, abs(fract(u17.x * 5.0 - abs(u17.y - 0.55) * 1.6) - 0.5)) * sstep(0.2, 0.45, u17.y) * sstep(0.92, 0.7, u17.y);
+    alb = mix(v.col.rgb, v.col.rgb * 0.4, max(rib * 0.75, fine * 0.5));
+    alb = mix(alb, d.pb.rgb * 0.55 + v.col.rgb * 0.45, edge * 0.55);
+    let ir17: f32 = pow(1.0 - abs(dot(N, V)), 2.0) * d.pb.w;
+    alb = alb + vec3f(0.2, 0.05, 0.3) * ir17 + vec3f(0.0, 0.2, 0.25) * ir17 * sin(u17.x * 20.0);
+    tr = d.pc.w; trC = v.col.rgb * 1.6 + d.pg.rgb * 0.15; rough = 0.45;
+    em = d.pg.rgb * d.pg.w * (dots * 1.1 + chv * 0.4 + edge * 0.22 + rib * 0.08) * v.aux.y * glowK * pulse;
   } else {
     // 皮膚：側線發光點與花紋發光
     let lat: f32 = sstep(0.06, 0.0, abs(v.uv.y - 0.25) - 0.02) + sstep(0.06, 0.0, abs(v.uv.y - 0.75) - 0.02);
