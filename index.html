@@ -3045,7 +3045,8 @@ const Sky = {
     // 曝光：依場景亮度自動調整（夜晚拉高，讓發光生態清楚）
     // 以「18% 灰的地面」亮度為準：陽光（除以 π）＋天光
     const Ls = .18 * ((this.sunC[0] * .2 + this.sunC[1] * .7 + this.sunC[2] * .1) * Math.max(s[1], 0) / Math.PI + (this.amb[0] * .2 + this.amb[1] * .7 + this.amb[2] * .1) * 1.1) + .0006;
-    const target = clamp(.26 / Ls, .08, 60);
+    // 夜晚不完全補償：保留夜色，讓發光植物與生物成為主角
+    const target = clamp(.26 / Ls * (1 - this.night * .6), .08, 60);
     this.expo = this.expo ? Math.exp(Math.log(this.expo) + (Math.log(target) - Math.log(this.expo)) * (1 - Math.exp(-dt * 1.5))) : target;
     // 調色：黃昏偏暖、夜晚偏青藍
     const dusk = Math.exp(-Math.pow(s[1] / .16, 2)) * (1 - this.night * .6);
