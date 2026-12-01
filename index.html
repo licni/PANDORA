@@ -6078,7 +6078,7 @@ window.__capture = async function () {
   if (GFX.kind === 'webgpu') {
     Frame.paused = true; await GFX.device.queue.onSubmittedWorkDone();
     Flora.unlimited = true; for (let i = 0; i < 4; i++) { Cam.matrices(Frame.w / Frame.h); render(); await GFX.device.queue.onSubmittedWorkDone(); } Flora.unlimited = false;
-    const d = await GFX.readTex(RT.ldr.color[0]); x.putImageData(new ImageData(d, Frame.w, Frame.h), 0, 0); Frame.paused = false;
+    const d = await GFX.readTex(RT.ldr.color[0]); for (let i = 3; i < d.length; i += 4) d[i] = 255; x.putImageData(new ImageData(d, Frame.w, Frame.h), 0, 0); Frame.paused = false;
   }
   else { await new Promise(r => requestAnimationFrame(r)); x.drawImage($('gl'), 0, 0, Frame.w, Frame.h); }
   return c.toDataURL('image/png');
