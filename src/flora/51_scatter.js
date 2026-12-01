@@ -1,7 +1,6 @@
 /* ───────── flora：植被擺放與串流 ─────────
    世界切成格（大型植物 256 m、地被 64 m）。每格每個物種的實例在需要時才產生（依距離），遠了就釋放。
    實例：ip = (x, y, z, 偏航角)、is = (縮放, 亂數, 色相, 發光相位)。浮空島頂的植被另外產生，跟著島一起漂移。 */
-const VIN_INST = [['ip', 'vec4f'], ['is', 'vec4f']];
 // 色盤：葉色 A/B（實例色相在兩者間）、發光色、發光強度
 const PAL = {
   forest: { a: [.05, .16, .07], b: [.10, .22, .05], g: [.1, .7, 1.0], gi: 1.0 },
@@ -31,13 +30,13 @@ const FK = [];
 function fk(o) { o.id = FK.length; o.variants = o.variants || 2; o.sc = o.sc || [.8, 1.2]; o.sway = o.sway === undefined ? 1 : o.sway; FK.push(o); return o; }
 const slopeAt = (x, z) => { const e = 8; return Math.hypot(heightCoarse(x + e, z) - heightCoarse(x - e, z), heightCoarse(x, z + e) - heightCoarse(x, z - e)) / (2 * e); };
 const onLand = (x, z, y, minAbove = 1) => y > waterLevelAt(x, z) + minAbove;
-fk({ n: '巨木', build: mGiantTree, pal: 'forest', cell: 256, dens: 46, maxD: 4200, lodD: 900, sc: [.7, 1.35], shadow: 1, sink: 1.5, rule: (x, z, y, b, s) => b[0] > .35 && s < .5 && onLand(x, z, y, 2) && R.ch(b[0] * 1.2 - .3) });
-fk({ n: '巨木（青）', build: (s, l) => mGiantTree(s + 50, l, 45), pal: 'canopyTeal', cell: 256, dens: 26, maxD: 3000, lodD: 700, sc: [.7, 1.2], shadow: 1, sink: 1, rule: (x, z, y, b, s) => b[0] > .2 && s < .55 && onLand(x, z, y, 2) });
+fk({ n: '巨木', build: mGiantTree, pal: 'forest', cell: 256, dens: 46, maxD: 3600, lodD: 230, farD: 650, sc: [.7, 1.35], shadow: 1, sink: 1.5, rule: (x, z, y, b, s) => b[0] > .35 && s < .5 && onLand(x, z, y, 2) && R.ch(b[0] * 1.2 - .3) });
+fk({ n: '巨木（青）', build: (s, l) => mGiantTree(s + 50, l, 45), pal: 'canopyTeal', cell: 256, dens: 26, maxD: 2600, lodD: 200, farD: 550, sc: [.7, 1.2], shadow: 1, sink: 1, rule: (x, z, y, b, s) => b[0] > .2 && s < .55 && onLand(x, z, y, 2) });
 fk({ n: '發光柳樹', build: mGlowWillow, pal: 'violet', cell: 256, dens: 10, maxD: 1500, lodD: 400, shadow: 1, rule: (x, z, y, b, s) => b[0] > .3 && s < .4 && onLand(x, z, y, 1) && (waterLevelAt(x, z) > 1 || R.ch(.4)) });
 fk({ n: '巨型傘狀菌', build: mUmbrella, pal: 'mush', cell: 256, dens: 22, maxD: 1400, lodD: 300, sc: [.5, 1.6], shadow: 1, rule: (x, z, y, b, s) => b[0] > .4 && s < .5 && onLand(x, z, y) });
 fk({ n: '發光孢子樹', build: mSporeTree, pal: 'spore', cell: 256, dens: 18, maxD: 900, lodD: 250, rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
-fk({ n: '紅樹林', build: mMangrove, pal: 'forest', cell: 256, dens: 30, maxD: 2500, lodD: 500, shadow: 1, sink: 0, rule: (x, z, y, b, s) => y < 1.5 && y > -2.5 && z > 1300 && x - coastX(z) > -80 });
-fk({ n: '棕櫚', build: mPalm, pal: 'palm', cell: 256, dens: 26, maxD: 2200, lodD: 450, shadow: 1, rule: (x, z, y, b, s) => (flagAt(x, z) & 8) && y > 1.5 && y < 14 && s < .4 });
+fk({ n: '紅樹林', build: mMangrove, pal: 'forest', cell: 256, dens: 30, maxD: 2000, lodD: 350, farD: 800, shadow: 1, sink: 0, rule: (x, z, y, b, s) => y < 1.5 && y > -2.5 && z > 1300 && x - coastX(z) > -80 });
+fk({ n: '棕櫚', build: mPalm, pal: 'palm', cell: 256, dens: 26, maxD: 1800, lodD: 300, farD: 700, shadow: 1, rule: (x, z, y, b, s) => (flagAt(x, z) & 8) && y > 1.5 && y < 14 && s < .4 });
 fk({ n: '巨石', build: mBoulder, pal: 'rock', cell: 256, dens: 14, maxD: 2500, lodD: 500, sc: [2, 9], shadow: 1, sink: 2, sway: 0, rule: (x, z, y, b, s) => (b[1] > .2 || x > 700) && onLand(x, z, y) && R.ch(.6) });
 fk({ n: '灌木', build: mBush, pal: 'forest', cell: 64, dens: 24, maxD: 420, lodD: 140, sc: [.7, 1.6], rule: (x, z, y, b, s) => onLand(x, z, y) && s < .7 && R.ch(.3 + b[0] * .7) });
 fk({ n: '感應蕨類', build: mFern, pal: 'fern', cell: 64, dens: 70, maxD: 260, lodD: 90, sc: [.7, 1.8], retract: 1, rule: (x, z, y, b, s) => b[0] > .25 && onLand(x, z, y) && s < .7 });
@@ -70,7 +69,15 @@ const FK_LIFE = fk({ n: '生命樹', build: (s, l) => mTreeOfLife(l), pal: 'fore
 const Flora = {
   meshes: [], chunks: new Map(), queue: [], special: [], frame: 0, instCount: 0,
   init() {
-    for (const k of FK) { const vs = []; for (let v = 0; v < k.variants; v++) { const s = 1000 + k.id * 37 + v * 11; vs.push([k.build(s, 0).upload(), k.build(s, 1).upload()]); } this.meshes[k.id] = vs; }
+    for (const k of FK) {
+      const vs = [];
+      for (let v = 0; v < k.variants; v++) {
+        const s = 1000 + k.id * 37 + v * 11, g1 = k.build(s, 1), m0 = k.build(s, 0).upload(), m1 = g1.upload();
+        const m2 = k.farD ? mFarTree(m1.mn, m1.mx).upload() : m1;
+        vs.push([m0, m1, m2]);
+      }
+      this.meshes[k.id] = vs;
+    }
     this.placeSpecial();
   },
   // 生命樹、浮空島植被、洞穴水晶、浮空氣囊
@@ -107,6 +114,10 @@ const Flora = {
   // 產生一格一物種的實例
   gen(k, ci, cj) {
     const C = k.cell, x0 = ci * C, z0 = cj * C;
+    // 整格快速排除：水下物種在陸地格、陸地物種在深海格
+    { let lo = 1e9, hi = -1e9; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1], [.5, .5]]) { const h = heightCoarse(x0 + u * C, z0 + v * C); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      const empty = { buf: null, n: 0, cx: x0 + C / 2, cz: z0 + C / 2, used: 0 };
+      if (k.uw && lo > 1) return empty; if (!k.uw && hi < -3) return empty; if (!inWorld(x0 + C / 2, z0 + C / 2) && !inWorld(x0, z0) && !inWorld(x0 + C, z0 + C)) return empty; }
     R.seed(hash2i(ci, cj, k.id * 131) * 1e9 | 0);
     const n = Math.round(k.dens * Q.flora * (C === 64 && k.dens > 100 ? Q.grass / Q.flora : 1) * (C * C) / (C === 256 ? 65536 : 4096));
     const out = [];
@@ -128,19 +139,19 @@ const Flora = {
     for (const k of FK) {
       if (!k.cell) continue;
       if (shadowK !== undefined && (!k.shadow || shadowK > 1)) continue;
-      const C = k.cell, maxD = k.maxD * (k.cell === 64 ? Math.sqrt(Q.flora) : 1) * (shadowK !== undefined ? .35 : 1);
+      const C = k.cell, maxD = shadowK !== undefined ? Math.min(k.maxD * .35, Q.shadowDist * (shadowK ? .9 : .3)) : k.maxD * (k.cell === 64 ? Math.sqrt(Q.flora) : 1);
       const i0 = Math.floor((cam[0] - maxD) / C), i1 = Math.floor((cam[0] + maxD) / C), j0 = Math.floor((cam[2] - maxD) / C), j1 = Math.floor((cam[2] + maxD) / C);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const cx = (i + .5) * C, cz = (j + .5) * C, d = Math.hypot(cx - cam[0], cz - cam[2]) - C * .71;
         if (d > maxD) continue;
         const key = k.id * 1e8 + (i + 5000) * 1e4 + (j + 5000);
         let ch = this.chunks.get(key);
-        if (!ch) { if (shadowK !== undefined || (built > 6 && performance.now() - t0 > 3)) continue; ch = this.gen(k, i, j); this.chunks.set(key, ch); built++; }
+        if (!ch) { if (shadowK !== undefined || (!this.unlimited && built > 6 && performance.now() - t0 > 3)) continue; ch = this.gen(k, i, j); this.chunks.set(key, ch); built++; }
         ch.used = this.frame;
         if (!ch.n) continue;
         const gy = ch.y || 0;
         if (!sphereVisible(planes, cx, gy, cz, C * .75 + (k.cell === 256 ? 80 : 15))) continue;
-        const lod = d > k.lodD ? 1 : 0, v = (i * 7 + j * 13) % k.variants;
+        let lod = k.farD && d > k.farD ? 2 : d > k.lodD ? 1 : 0; if (shadowK !== undefined) lod = Math.max(lod, k.farD && d > 150 ? 2 : 1); const v = (((i * 7 + j * 13) % k.variants) + k.variants) % k.variants;
         GFX.draw(shadowK !== undefined ? PIPE.floraSh : PIPE.flora, this.meshes[k.id][v][lod], { buf: ch.buf, off: 0 }, ch.n, this.params(k, null));
         this.instCount += ch.n;
       }

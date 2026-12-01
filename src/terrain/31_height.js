@@ -96,7 +96,7 @@ function macroHeight(x, z, inner, k) {
   }
   // ── 生態 ──
   const moist = fbm2(x * .0014, z * .0014, 3, 40) * .5 + .5;
-  o.forest = sat((1 - plateau * .85) * (1 - mtn * .7) * sstep(60, 300, c) * (.45 + .8 * moist) - sstep(380, 900, h) * .9);
+  o.forest = sat((1 - plateau * .85) * (1 - mtn * .7) * sstep(60, 300, c) * (.75 + .7 * moist) - sstep(380, 900, h) * .9);
   o.flower = sat(plateau * sstep(.48, .7, fbm2(x * .004, z * .004, 2, 41) * .5 + .5) + (1 - o.forest) * sstep(.62, .8, fbm2(x * .006, z * .006, 2, 42) * .5 + .5) * sstep(30, 120, c) * .7);
   o.sand = sandTypeAt(z);
   o.reef = sat(reefZone * sstep(30, 200, d) * sstep(900, 560, d) + Math.exp(-Math.pow((d - 600) / 300, 2)) * .25 * sstep(-2000, -900, z) * sstep(2500, 1700, z));

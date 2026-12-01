@@ -98,7 +98,7 @@ function mGlowWillow(seed, lod) {
 function mUmbrella(seed, lod, H = 9) {
   const g = new Geo(), r = mulberry(seed), segs = lod ? 10 : 22;
   const stem = [[0, 0, 0], [.3, H * .35, 0], [-.2, H * .7, .2], [0, H, 0]];
-  g.tube(stem, t => H * .05 * (1.3 - .5 * t), lod ? 6 : 10, { col: () => [.75, .78, .85, 1], aux: t => [4, .25 * t, t * .3, r()] });
+  g.tube(stem, t => H * .05 * (1.3 - .5 * t), lod ? 6 : 10, { col: () => [.75, .78, .85, 1], aux: t => [9, .25 * t, t * .3, r()] });
   const R = H * (.45 + r() * .25);
   g.lathe([[.02, H + R * .32], [R * .35, H + R * .29], [R * .7, H + R * .18], [R * .95, H + R * .02], [R * 1.02, H - R * .06], [R * .9, H - R * .04], [R * .4, H - R * .02], [.1, H - R * .05]], segs,
     { col: (t) => [1, 1, 1, 1], aux: (t, a) => [5, .5 + .5 * Math.pow(Math.abs(Math.cos(a * 8)), 6), .35, r()] });
@@ -126,13 +126,13 @@ function mGrass(seed, lod, cell = ATLAS_CELLS.grass, H = .7) {
 // ── 燈籠花 Glowcap：寬葉、下垂的發光囊苞 ──
 function mGlowcap(seed, lod) {
   const g = new Geo(), r = mulberry(seed), H = 1 + r() * .5;
-  g.tube([[0, 0, 0], [.05, H * .5, 0], [.15, H, .05]], t => .04 * (1 - .5 * t), 5, { col: () => [.4, .6, .4, 1], aux: t => [4, 0, t * .6, r()] });
+  g.tube([[0, 0, 0], [.05, H * .5, 0], [.15, H, .05]], t => .04 * (1 - .5 * t), 5, { col: () => [.4, .6, .4, 1], aux: t => [9, 0, t * .6, r()] });
   for (let i = 0; i < (lod ? 2 : 4); i++) { const a = i * 1.6 + r(), L = .6, pts = []; for (let k = 0; k <= 4; k++) { const t = k / 4; pts.push([Math.cos(a) * L * t, H * .3 + t * .35 - t * t * .4, Math.sin(a) * L * t]); } card(g, ATLAS_CELLS.leaf, pts, .35, [-Math.sin(a), 0, Math.cos(a)], 1, .2, .3, .9); }
   const top = [.15, H, .05];
   leafCluster(g, [top[0], top[1] + .1, top[2]], .45, lod ? 2 : 5, ATLAS_CELLS.petal, r, [1, 1, 1, 1], .3, .6);
   for (let i = 0; i < 4; i++) {
     const a = i * 1.57 + r() * .5, p = [top[0] + Math.cos(a) * .3, top[1] - .2 - r() * .25, top[2] + Math.sin(a) * .3];
-    g.tube([add(top, [Math.cos(a) * .1, 0, Math.sin(a) * .1]), p], [.01, .01], 3, { col: () => [.5, .6, .4, 1], aux: () => [4, 0, .9, r()] });
+    g.tube([add(top, [Math.cos(a) * .1, 0, Math.sin(a) * .1]), p], [.01, .01], 3, { col: () => [.5, .6, .4, 1], aux: () => [9, 0, .9, r()] });
     const base = g.n; g.blob(lod ? 0 : 1, q => ({ p: [p[0] + q[0] * .09, p[1] - .09 + q[1] * .13, p[2] + q[2] * .09], col: [1, 1, 1, 1], aux: [3, 1, .95, r()] }));
   }
   return g.normals();
@@ -140,7 +140,7 @@ function mGlowcap(seed, lod) {
 // ── 捕食植物 Hungerbloom：厚實紅紫花瓣（緩慢開合）與發光觸鬚 ──
 function mHungerbloom(seed, lod) {
   const g = new Geo(), r = mulberry(seed), n = 6, H = .9;
-  g.tube([[0, 0, 0], [0, H * .6, 0], [0, H, 0]], t => .09 * (1.3 - .5 * t), 6, { col: () => [.25, .35, .2, 1], aux: () => [4, 0, .1, r()] });
+  g.tube([[0, 0, 0], [0, H * .6, 0], [0, H, 0]], t => .09 * (1.3 - .5 * t), 6, { col: () => [.25, .35, .2, 1], aux: () => [9, 0, .1, r()] });
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU, pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6; pts.push([Math.cos(a) * (.1 + t * .75), H + t * .55 - t * t * .25, Math.sin(a) * (.1 + t * .75)]); }
     card(g, ATLAS_CELLS.petal, pts, .55, [-Math.sin(a), 0, Math.cos(a)], 4, .15, .3, .7, [1, 1, 1, 1]);
@@ -151,7 +151,7 @@ function mHungerbloom(seed, lod) {
 // ── 夢幻花 Dreamflower：大型虹彩半透明花瓣 ──
 function mDreamflower(seed, lod) {
   const g = new Geo(), r = mulberry(seed), H = 1.4 + r() * .8, n = 6;
-  g.tube([[0, 0, 0], [.1, H * .5, 0], [0, H, .05]], t => .05 * (1.2 - .4 * t), 6, { col: () => [.3, .5, .3, 1], aux: t => [4, 0, t * .5, r()] });
+  g.tube([[0, 0, 0], [.1, H * .5, 0], [0, H, .05]], t => .05 * (1.2 - .4 * t), 6, { col: () => [.3, .5, .3, 1], aux: t => [9, 0, t * .5, r()] });
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + r() * .2, L = 1 + r() * .3, pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6; pts.push([Math.cos(a) * L * t, H + Math.sin(t * 2.2) * .45 - t * t * .3, Math.sin(a) * L * t]); }
     card(g, ATLAS_CELLS.petal, pts, .75, [-Math.sin(a), 0, Math.cos(a)], 4, .35, .3, .9, [1, 1, 1, 1]);
@@ -162,10 +162,10 @@ function mDreamflower(seed, lod) {
 // ── 發光孢子樹：細幹與發光球 ──
 function mSporeTree(seed, lod) {
   const g = new Geo(), r = mulberry(seed), H = 3 + r() * 3;
-  g.tube([[0, 0, 0], [.2, H * .5, .1], [0, H, 0]], t => .12 * (1 - .5 * t), lod ? 5 : 8, { col: () => [.35, .45, .3, 1], aux: t => [4, .2 * t, t * .4, r()] });
+  g.tube([[0, 0, 0], [.2, H * .5, .1], [0, H, 0]], t => .12 * (1 - .5 * t), lod ? 5 : 8, { col: () => [.35, .45, .3, 1], aux: t => [9, .2 * t, t * .4, r()] });
   for (let i = 0; i < (lod ? 4 : 9); i++) {
     const a = r() * TAU, el = r() * .8, l = .6 + r() * 1.2, p = [Math.cos(a) * l * Math.cos(el), H + Math.sin(el) * l, Math.sin(a) * l * Math.cos(el)], rr = .18 + r() * .22;
-    g.tube([[0, H * .9, 0], p], [.04, .02], 3, { col: () => [.4, .5, .35, 1], aux: () => [4, 0, .6, r()] });
+    g.tube([[0, H * .9, 0], p], [.04, .02], 3, { col: () => [.4, .5, .35, 1], aux: () => [9, 0, .6, r()] });
     g.blob(lod ? 0 : 1, q => ({ p: [p[0] + q[0] * rr, p[1] + q[1] * rr, p[2] + q[2] * rr], col: [1, 1, 1, 1], aux: [3, .9, .7, r()] }));
   }
   return g.normals();
@@ -173,9 +173,9 @@ function mSporeTree(seed, lod) {
 // ── 螺旋植物：橙紅色螺旋葉，接近時沿螺旋收縮 ──
 function mSpiral(seed, lod) {
   const g = new Geo(), r = mulberry(seed), H = 1.8 + r();
-  g.tube([[0, 0, 0], [0, H * .8, 0]], t => .06 * (1 - .5 * t), 6, { col: () => [.5, .3, .2, 1], aux: t => [4, 0, t * .3, r()] });
+  g.tube([[0, 0, 0], [0, H * .8, 0]], t => .06 * (1 - .5 * t), 6, { col: () => [.5, .3, .2, 1], aux: t => [9, 0, t * .3, r()] });
   const pts = [], n = lod ? 24 : 48; for (let k = 0; k <= n; k++) { const t = k / n, a = t * TAU * 1.6, rr = .45 * (1 - t * .85); pts.push([Math.cos(a) * rr, H * .8 + Math.sin(t * Math.PI) * .25 + t * .3, Math.sin(a) * rr]); }
-  g.tube(pts, t => .16 * (1 - t * .8), lod ? 5 : 8, { prof: () => [1.8, .35], col: (t) => [1, 1, 1, 1], aux: t => [4, .3 + .7 * t, .4 + .5 * t, 1] });
+  g.tube(pts, t => .16 * (1 - t * .8), lod ? 5 : 8, { prof: () => [1.8, .35], col: (t) => [1, 1, 1, 1], aux: t => [9, .3 + .7 * t, .4 + .5 * t, 1] });
   return g.normals();
 }
 // ── 火炬花（草原上的橙色穗花） ──
@@ -256,8 +256,23 @@ function mVentTubes(seed, lod) {
   return g.normals();
 }
 // ── 發光菌類（地面與洞穴） ──
-function mGlowFungi(seed, lod) { const g = new Geo(), r = mulberry(seed); for (let i = 0; i < (lod ? 3 : 7); i++) { const p = [(r() - .5) * .8, 0, (r() - .5) * .8], h = .1 + r() * .35, R = .06 + r() * .12; g.tube([p, add(p, [0, h, 0])], [.02, .015], 4, { col: () => [1, 1, 1, 1], aux: () => [4, .3, .1, r()] }); g.lathe([[.01, h + R * .5], [R, h + R * .2], [R * .9, h], [.01, h]], 8, { off: p, col: () => [1, 1, 1, 1], aux: () => [5, .9, .1, r()] }); } return g.normals(); }
+function mGlowFungi(seed, lod) { const g = new Geo(), r = mulberry(seed); for (let i = 0; i < (lod ? 3 : 7); i++) { const p = [(r() - .5) * .8, 0, (r() - .5) * .8], h = .1 + r() * .35, R = .06 + r() * .12; g.tube([p, add(p, [0, h, 0])], [.02, .015], 4, { col: () => [1, 1, 1, 1], aux: () => [9, .3, .1, r()] }); g.lathe([[.01, h + R * .5], [R, h + R * .2], [R * .9, h], [.01, h]], 8, { off: p, col: () => [1, 1, 1, 1], aux: () => [5, .9, .1, r()] }); } return g.normals(); }
 // ── 氣囊植物：漂浮的透明氣囊與垂絲 ──
 function mFloatPod(seed, lod) { const g = new Geo(), r = mulberry(seed); g.blob(lod ? 1 : 2, q => ({ p: [q[0] * .6, q[1] * .75 + .3, q[2] * .6], col: [1, 1, 1, 1], aux: [5, .6 + .4 * q[1], .5, r()] })); for (let i = 0; i < 5; i++) { const a = i * 1.26; g.tube([[Math.cos(a) * .3, 0, Math.sin(a) * .3], [Math.cos(a) * .35, -1.2, Math.sin(a) * .35], [Math.cos(a) * .3, -2.5, Math.sin(a) * .3]], [.02, .015, .01], 3, { col: () => [1, 1, 1, 1], aux: t => [14, t > .8 ? .8 : .2, .9, r()] }); } return g.normals(); }
 // ── 岩石（草原巨石、海床礁岩） ──
 function mBoulder(seed, lod) { const g = new Geo(), r = mulberry(seed); g.blob(lod ? 1 : 3, p => { const k = 1 + (vnoise3(p[0] * 1.5 + seed, p[1] * 1.5, p[2] * 1.5, 9) - .5) * .7 + (vnoise3(p[0] * 4, p[1] * 4 + seed, p[2] * 4, 10) - .5) * .2; return { p: [p[0] * k, p[1] * k * .7 + .3, p[2] * k], col: [1, 1, 1, .6 + .4 * sstep(-.5, .8, p[1])], aux: [2, 0, 0, r()] }; }); return g.normals(); }
+
+// ── 遠景低模：三片交叉的樹冠卡＋樹幹條（遠方樹木用，每株約 12 個三角形） ──
+function mFarTree(mn, mx, palGround) {
+  const g = new Geo(), H = mx[1], W = Math.max(mx[0] - mn[0], mx[2] - mn[2]) * .5;
+  for (let k = 0; k < 3; k++) {
+    const a = k / 3 * Math.PI, sd = [Math.cos(a), 0, Math.sin(a)], nrm = [-sd[2], .3, sd[0]];
+    const c0 = H * .45, c1 = H * 1.02, base = g.n;
+    for (const [y, v] of [[c0, 0], [c1, 1]]) for (const u of [0, 1]) g.vert([sd[0] * (u - .5) * W * 2, y, sd[2] * (u - .5) * W * 2], norm(nrm), atlasUV(ATLAS_CELLS.canopy, u, v), [1, 1, 1, .8], [1, 0, .3 * v, 0]);
+    g.i.push(base, base + 1, base + 3, base, base + 3, base + 2);
+    const b2 = g.n, tw = H * .035;
+    for (const [y, v] of [[0, 0], [c0 + 2, 1]]) for (const u of [0, 1]) g.vert([sd[0] * (u - .5) * tw * 2, y, sd[2] * (u - .5) * tw * 2], norm(nrm), [u, v], [.28, .22, .16, 1], [0, 0, 0, 0]);
+    g.i.push(b2, b2 + 1, b2 + 3, b2, b2 + 3, b2 + 2);
+  }
+  return g;
+}

@@ -7,6 +7,7 @@
 const VF = { std: 16, skin: 24 };
 const VIN_STD = [['pos', 'vec3f'], ['nrm', 'vec3f'], ['uv', 'vec2f'], ['col', 'vec4f'], ['aux', 'vec4f']];
 const VIN_SKIN = [...VIN_STD, ['jnt', 'vec4f'], ['wgt', 'vec4f']];
+const VIN_INST = [['ip', 'vec4f'], ['is', 'vec4f']];
 const VIN_TERR = [['pos', 'vec3f'], ['nrm', 'vec3f'], ['mat', 'vec4f']];
 class Geo {
   constructor(fmt = 'std') { this.fmt = fmt; this.S = VF[fmt]; this.v = []; this.i = []; this.n = 0; this.cur = { col: [1, 1, 1, 1], aux: [0, 0, 0, 0], jnt: [0, 0, 0, 0], wgt: [1, 0, 0, 0] }; }

@@ -30,7 +30,7 @@ function fillGlobals(vp, ivp) {
   gset4('lamp', Cam.f[0], Cam.f[1], Cam.f[2], Player.lamp ? 1 : 0);
   gset4('lampP', e[0] + Cam.r[0] * .3 - Cam.u[0] * .2, e[1] + Cam.r[1] * .3 - Cam.u[1] * .2, e[2] + Cam.r[2] * .3 - Cam.u[2] * .2, 0);
   gset4('cld', Sky.cloudOff[0], Sky.cloudOff[1], Sky.aur, Frame.cloudsOn ? .85 : .5);
-  gset4('cld2', POI.islandCenter[0], Q.cloudSteps, POI.islandCenter[2], 1900);
+  gset4('cld2', POI.islandCenter[0], Q.cloudSteps, POI.islandCenter[2], 1450);
   const md = Sky.moonDir || [0, 1, 0]; gset4('moonD', md[0], md[1], md[2], .022);
   gset4('meteor', Sky.meteor[0], Sky.meteor[1], Math.max(0, Sky.meteor[3]), 0);
   Lights.write();
@@ -196,8 +196,10 @@ async function boot() {
     Player.init();
     Cam.matrices(Frame.w / Frame.h);
     Terrain.prewarm(Cam.pos, Cam.planes, 60);
-    // 先畫幾幀讓著色器編譯完成
+    // 先畫幾幀讓著色器編譯完成（植被也先產生相機附近的部分）
+    Flora.unlimited = true;
     for (let i = 0; i < 3; i++) { Cam.matrices(Frame.w / Frame.h); render(); await yieldFrame(); }
+    Flora.unlimited = false;
     if (GFX_ERR.length) fail(GFX_ERR.join('\n'));
     BOOT.progress(1, '完成。');
     const go = $('go'); go.disabled = false; go.textContent = '進入潘朵拉';
@@ -212,7 +214,7 @@ window.__capture = async function () {
   const c = document.createElement('canvas'); c.width = Frame.w; c.height = Frame.h; const x = c.getContext('2d');
   if (GFX.kind === 'webgpu') {
     Frame.paused = true; await GFX.device.queue.onSubmittedWorkDone();
-    Cam.matrices(Frame.w / Frame.h); render(); await GFX.device.queue.onSubmittedWorkDone();
+    Flora.unlimited = true; for (let i = 0; i < 4; i++) { Cam.matrices(Frame.w / Frame.h); render(); await GFX.device.queue.onSubmittedWorkDone(); } Flora.unlimited = false;
     const d = await GFX.readTex(RT.ldr.color[0]); x.putImageData(new ImageData(d, Frame.w, Frame.h), 0, 0); Frame.paused = false;
   }
   else { await new Promise(r => requestAnimationFrame(r)); x.drawImage($('gl'), 0, 0, Frame.w, Frame.h); }
