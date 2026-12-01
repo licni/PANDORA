@@ -9,7 +9,7 @@ fn frag(v: VOut) -> vec4f {
   let sunI: f32 = 22.0 * sstep(-0.2, 0.0, g.sun.y);
   var c: vec3f = scatter(rd, g.sun.xyz, vec3f(sunI), hk);
   // 夜晚：行星反光造成的微弱天光（偏藍）
-  c = c + scatter(rd, g.planet.xyz, g.moonC.rgb * 9.0, hk);
+  c = c + scatter(rd, g.planet.xyz, g.moonC.rgb * 1.6, hk);
   c = c + vec3f(0.0016, 0.0024, 0.0045);
   return vec4f(c, 1.0);
 }` };
@@ -78,11 +78,13 @@ fn gasGiant(rd: vec3f, base: vec3f) -> vec3f {
       let turb: f32 = fbmT(vec2f(lon * 6.0 + g.cam.w * 0.002, lat * 40.0), 4);
       let bandv: f32 = lat * 9.0 + turb * 0.9 + sin(lon * 3.0 + lat * 20.0) * 0.08;
       let b1: f32 = sin(bandv * 3.1) * 0.5 + 0.5; let b2: f32 = sin(bandv * 7.3 + 1.0) * 0.5 + 0.5;
-      var alb: vec3f = mix(vec3f(0.62, 0.78, 0.92), vec3f(0.86, 0.90, 0.95), b1);
-      alb = mix(alb, vec3f(0.42, 0.58, 0.80), b2 * 0.45);
-      alb = mix(alb, vec3f(0.80, 0.72, 0.62), sstep(0.25, 0.32, abs(lat)) * sstep(0.42, 0.34, abs(lat)) * 0.5);
+      // 藍綠與白色交錯的雲帶，中緯度夾一圈暖褐色帶，高緯度偏深藍
+      var alb: vec3f = mix(vec3f(0.22, 0.52, 0.82), vec3f(0.82, 0.9, 0.97), b1);
+      alb = mix(alb, vec3f(0.12, 0.32, 0.68), b2 * 0.55);
+      alb = mix(alb, vec3f(0.86, 0.6, 0.42), sstep(0.25, 0.32, abs(lat)) * sstep(0.42, 0.34, abs(lat)) * 0.65);
+      alb = mix(alb, vec3f(0.1, 0.22, 0.55), sstep(0.55, 0.8, abs(lat)) * 0.6);
       // 大紅斑式的風暴
-      let sp: f32 = length(vec2f((lon - 1.2) * 0.8, (lat + 0.22) * 4.0)); alb = mix(alb, vec3f(0.85, 0.82, 0.92), sstep(0.18, 0.05, sp) * 0.8);
+      let sp: f32 = length(vec2f((lon - 1.2) * 0.8, (lat + 0.22) * 4.0)); alb = mix(alb, vec3f(0.95, 0.72, 0.58), sstep(0.18, 0.05, sp) * 0.8);
       let ndl: f32 = dot(n, g.sun.xyz);
       let term: f32 = sstep(-0.12, 0.25, ndl);
       let rim: f32 = pow(1.0 - z, 3.0);
@@ -92,7 +94,8 @@ fn gasGiant(rd: vec3f, base: vec3f) -> vec3f {
   }
   // 白天：被天空散射沖淡（像白天的月亮）
   let skyB: f32 = luma(base);
-  let wash: f32 = 1.0 / (1.0 + skyB * 0.4);
+  // 夜晚曝光很高時，行星不至於整片過曝成白盤：亮度隨曝光遞減，保留條紋細節
+  let wash: f32 = 1.0 / (1.0 + skyB * 0.4) / (1.0 + g.amb.w * 8.0);
   c = c + pcol * planetVis * wash * 0.55;
   if (ringHit > 0.0) {
     let behind: f32 = select(1.0, 1.0 - planetVis, ringT > tP);
@@ -114,9 +117,9 @@ fn cirrus(rd: vec3f) -> vec4f {
   let p: vec2f = rd.xz / (rd.y + 0.06) * 2.4 + g.cld.xy * 0.0004;
   let n: f32 = fbmT(vec2f(p.x * 1.0, p.y * 3.0) * 4.0, 4);
   let n2: f32 = fbmT(p * 13.0 + vec2f(3.0, 7.0), 3);
-  let a: f32 = sstep(0.48, 0.78, n * 0.8 + n2 * 0.35) * sstep(0.01, 0.15, rd.y) * (0.4 + g.wthr.x * 0.6);
+  let a: f32 = sstep(0.55, 0.82, n * 0.8 + n2 * 0.35) * sstep(0.01, 0.15, rd.y) * (0.25 + g.wthr.x * 0.75);
   let mu: f32 = dot(rd, g.sun.xyz);
-  let lit: vec3f = g.sunC.rgb * (0.06 + 0.25 * pow(max(mu, 0.0), 6.0)) + g.amb.rgb * 1.2 + g.moonC.rgb * 0.8;
+  let lit: vec3f = g.sunC.rgb * (0.06 + 0.25 * pow(max(mu, 0.0), 6.0)) + g.amb.rgb * 1.2 + g.moonC.rgb * 0.3;
   return vec4f(lit, a * 0.7);
 }
 ` };
@@ -129,6 +132,16 @@ fn frag(v: VOut) -> vec4f {
   // 相機在水下：看不到地形的方向只剩水中散射（越往下越暗）
   if (g.water.w > 0.5) { return vec4f(uwScatter(rd, 4000.0, g.cam.y - g.water.z), 1.0); }
   var c: vec3f = skyCol(rd);
+  // 暮光調色：地平線偏桃粉、往天頂轉為藍紫；背對太陽的低空有一條粉紫色的光帶
+  let dk: f32 = g.sun.w;
+  if (dk > 0.001 && rd.y > -0.05) {
+    let upk: f32 = sstep(0.0, 0.55, rd.y);
+    let tint: vec3f = mix(vec3f(1.3, 0.78, 1.0), vec3f(0.72, 0.78, 1.4), upk);
+    let sh: vec2f = normalize(g.sun.xz + vec2f(1e-4, 0.0)); let rh: vec2f = normalize(rd.xz + vec2f(1e-4, 0.0));
+    let anti: f32 = sat(-dot(rh, sh));
+    let belt: f32 = exp(-pow((rd.y - 0.1) / 0.09, 2.0)) * anti;
+    c = c * mix(vec3f(1.0), tint, dk * 0.75) + vec3f(0.55, 0.2, 0.5) * luma(c) * belt * dk * 1.6;
+  }
   let dark: f32 = sstep(0.06, 0.004, luma(c));
   if (rd.y > -0.05) {
     c = c + (starField(rd) + nebula(rd)) * dark * sstep(-0.05, 0.05, rd.y);

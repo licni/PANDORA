@@ -344,6 +344,6 @@ Hooks.lights.push(() => {
   if (Player.human) near.push([0, Player.human]);
   near.sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < Math.min(8, near.length); i++) { const e = near[i][1]; if (e.sp.loco === 'walk' || e.sp.loco === 'hover') Lights.disturb(e.pos, Math.max(1.2, e.sp.size * e.scale * .45)); }
-  const glowK = Math.max(Sky.night, Player.underwater && Cam.pos[1] < -40 ? 1 : 0);
+  const glowK = Math.max(Sky.glow, Player.underwater && Cam.pos[1] < -40 ? 1 : 0);
   if (glowK > .3) for (const [d, e] of near) { const P = e.sp.pal; if (P.gi > 1.3 && d < 90) Lights.add(add(e.pos, [0, e.sp.size * e.scale * .3, 0]), 6 + e.sp.size * e.scale * 2, P.pg, P.gi * glowK * .6); }
 });

@@ -17,7 +17,7 @@ function fillGlobals(vp, ivp) {
   gset4('camF', Cam.f[0], Cam.f[1], Cam.f[2], Cam.near); gset4('camR', Cam.r[0], Cam.r[1], Cam.r[2], Cam.far);
   gset4('camU', Cam.u[0], Cam.u[1], Cam.u[2], Math.tan(Cam.fov * DEG / 2));
   gset4('res', Frame.w, Frame.h, 1 / Frame.w, 1 / Frame.h);
-  gset4('sun', Sky.sun[0], Sky.sun[1], Sky.sun[2], 1); gset4('sunC', Sky.sunC[0], Sky.sunC[1], Sky.sunC[2], Sky.night);
+  gset4('sun', Sky.sun[0], Sky.sun[1], Sky.sun[2], Sky.dusk);  // w：暮光強度 gset4('sunC', Sky.sunC[0], Sky.sunC[1], Sky.sunC[2], Sky.glow);
   gset4('moon', PLANET_DIR[0], PLANET_DIR[1], PLANET_DIR[2], 1); gset4('moonC', Sky.moonC[0], Sky.moonC[1], Sky.moonC[2], 0);
   gset4('amb', Sky.amb[0], Sky.amb[1], Sky.amb[2], Sky.expo); gset4('ambG', Sky.ambG[0], Sky.ambG[1], Sky.ambG[2], Sky.wCur.rain);
   gset('fog', Sky.fog); gset('fogC', Sky.fogC);

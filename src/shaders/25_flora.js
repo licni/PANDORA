@@ -63,7 +63,11 @@ fn frag(v: VOut) -> vec4f {
     let moss: f32 = sstep(0.1, 0.7, N.y + bn * 0.4 - 0.2);
     alb = mix(alb, vec3f(0.08, 0.15, 0.05), moss * 0.7);
     let vein: f32 = sstep(0.62, 0.7, nz(vec2f(v.uv.y * 4.0 + v.aux.w * 9.0, v.uv.x * 12.0)).b);
-    em = gc * v.aux.y * vein * glowK * pulse * 1.4;
+    // 沿樹幹蜿蜒向上的細發光紋（斷續），暮光與夜晚亮起
+    // uv.x 沿長度（樹幹以 4 m 為一單位）、uv.y 繞圓周 0～1：每圈 3 條細紋，沿長度蜿蜒並斷續
+    let wig: f32 = nz(vec2f(v.uv.x * 3.0, v.aux.w * 50.0)).r;
+    let vline: f32 = sstep(0.0, 0.018, abs(fract(v.uv.y * 3.0 + wig * 0.4 + v.aux.w) - 0.5) - 0.477) * sstep(0.45, 0.62, nz(vec2f(v.uv.x * 1.5 + v.aux.w * 7.0, v.uv.y * 2.0)).g);
+    em = gc * (v.aux.y * vein * 0.75 + vline * 0.55) * glowK * pulse;
     rough = 0.9;
   } else if (m == 2.0) {
     let rn: f32 = nz(v.wp.xz * 0.6 + vec2f(v.wp.y * 0.5)).r;

@@ -31,7 +31,7 @@ function leafCluster(g, c, R, nCards, cell, r, tint, emis = 0, sway = .8) {
     g.i.push(base, base + 1, base + 3, base, base + 3, base + 2);
   }
 }
-const barkCol = (k, moss) => [.30 * k, .24 * k, .18 * k, 1];
+const barkCol = (k, moss) => [.15 * k, .12 * k, .16 * k, 1];  // 深色偏紫的樹皮，襯托發光紋路
 // ── 巨木：板根、彎曲主幹、三層枝、樹冠葉團、垂藤，夜晚根部發光 ──
 function mGiantTree(seed, lod, H = 70) {
   const g = new Geo(), r = mulberry(seed);

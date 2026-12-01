@@ -16,19 +16,22 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   // ── 石灰岩：灰米色、岩層帶、垂直暗色水痕、暖色鏽帶 ──
   let band: f32 = sin(wp.y * 0.21 + big.r * 6.0 + r1.b * 2.0) * 0.5 + 0.5;
   let streak: f32 = sstep(0.55, 0.85, nz(vec2f(wp.x + wp.z, wp.y * 0.08) * 0.35).g) * (1.0 - abs(N0.y));
-  var rock: vec3f = mix(vec3f(0.36, 0.35, 0.32), vec3f(0.56, 0.53, 0.47), sat(r1.a * 1.4 - 0.2 + band * 0.25));
-  rock = mix(rock, vec3f(0.46, 0.33, 0.22), sstep(0.62, 0.8, big.g) * 0.55);
+  var rock: vec3f = mix(vec3f(0.17, 0.17, 0.19), vec3f(0.36, 0.34, 0.36), sat(r1.a * 1.4 - 0.2 + band * 0.25));
+  rock = mix(rock, vec3f(0.36, 0.22, 0.2), sstep(0.62, 0.8, big.g) * 0.5);
   rock = rock * (1.0 - streak * 0.45) * (0.62 + 0.62 * rh);
   let mossy: f32 = sstep(0.25, 0.75, N0.y + big.b * 0.5 - 0.15) * sstep(0.3, 0.6, r2.a + big.r * 0.4);
-  rock = mix(rock, vec3f(0.10, 0.17, 0.06) * (0.7 + 0.6 * r2.b), mossy * 0.8);
+  rock = mix(rock, vec3f(0.04, 0.14, 0.11) * (0.7 + 0.6 * r2.b), mossy * 0.9);
   // ── 草地與森林地表 ──
   let gn: vec4f = nz(wp.xz * 0.11);
   let gn2: vec4f = nz(wp.xz * 0.013 + vec2f(5.0, 3.0));
-  var grass: vec3f = mix(vec3f(0.045, 0.105, 0.040), vec3f(0.11, 0.17, 0.055), gn.r);
-  grass = mix(grass, vec3f(0.035, 0.11, 0.09), sstep(0.55, 0.8, gn2.g) * 0.6);
+  var grass: vec3f = mix(vec3f(0.03, 0.10, 0.075), vec3f(0.08, 0.16, 0.08), gn.r);
+  grass = mix(grass, vec3f(0.02, 0.09, 0.11), sstep(0.55, 0.8, gn2.g) * 0.6);
+  grass = mix(grass, vec3f(0.09, 0.05, 0.12), sstep(0.6, 0.85, gn.a) * 0.35);
   grass = mix(grass, vec3f(0.17, 0.16, 0.07), sstep(0.62, 0.88, gn2.b) * 0.45 + sstep(300.0, 700.0, wp.y) * 0.35);
-  let flr: vec3f = mix(vec3f(0.05, 0.075, 0.03), vec3f(0.13, 0.10, 0.06), gn.g) * (0.8 + 0.4 * gn2.r);
+  let flr: vec3f = mix(vec3f(0.035, 0.05, 0.05), vec3f(0.09, 0.06, 0.09), gn.g) * (0.8 + 0.4 * gn2.r);
   var c: vec3f = mix(grass, flr, sat(m.z * 1.2));
+  // 地表細節：落葉與土壤的小尺度明暗（借用岩石紋理的高頻通道）
+  c = c * (0.62 + 0.55 * r2.b * fade1 + 0.35 * (r3.b - 0.5) * fade2);
   // 花海：遠看是一片片紫、粉、橙的色塊
   let fsel: f32 = gn2.a;
   let fcol: vec3f = select(select(vec3f(0.55, 0.18, 0.42), vec3f(0.75, 0.32, 0.08), fsel > 0.66), vec3f(0.38, 0.22, 0.62), fsel < 0.33);
@@ -49,7 +52,9 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   sand = sand * (1.0 - wet * 0.35);
   c = mix(c, sand, sat(m.y * 1.4));
   // ── 岩石遮罩：依岩面高度起伏銳化 ──
-  let rm: f32 = sstep(m.x - 0.18, m.x + 0.18, rh * 0.6 + 0.2 + m.x * 0.4);
+  // 修正：舊公式在 m.x = 0（平地）時也恆為 1，整片地面都被畫成淺色石灰岩。
+  // 現在依岩石權重加上岩面起伏做破碎邊界：平地無岩石、陡坡全岩石、中間交錯。
+  let rm: f32 = sstep(0.42, 0.62, m.x + (rh - 0.5) * 0.7);
   let rockAmt: f32 = sat(max(rm, sstep(0.55, 0.9, m.x)));
   c = mix(c, rock, rockAmt);
   // 法線：岩石凹凸（三向投影的斜率）＋地表細碎起伏
@@ -57,9 +62,10 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   let bump: vec3f = vec3f(gx.x * (w.y + w.z), 0.0, gx.y * (w.x + w.y)) * rockAmt + vec3f(gn.r - 0.5, 0.0, gn.g - 0.5) * 0.25 * fade2 * (1.0 - rockAmt);
   let N: vec3f = normalize(N0 - bump);
   var rgh: f32 = mix(mix(0.92, 0.88, m.y), 0.72, rockAmt); rgh = mix(rgh, 0.25, wet);
-  // 夜晚：森林地表的發光苔斑
-  let spots: f32 = sstep(0.78, 0.86, nz(wp.xz * 0.6).g) * sstep(0.6, 0.9, nz(wp.xz * 0.05).b);
-  let em: vec3f = vec3f(0.05, 0.55, 0.75) * spots * m.z * g.sunC.w * (1.0 - rockAmt) * fade1 * 1.6;
+  // 暮光與夜晚：森林地表與草地的發光苔斑（青與紫兩種，成片分布）
+  let spots: f32 = sstep(0.72, 0.84, nz(wp.xz * 0.6).g) * sstep(0.5, 0.85, nz(wp.xz * 0.05).b);
+  let mossC: vec3f = mix(vec3f(0.05, 0.6, 0.8), vec3f(0.55, 0.15, 0.9), sstep(0.45, 0.6, nz(wp.xz * 0.02).r));
+  let em: vec3f = mossC * spots * max(m.z, 0.35 * (1.0 - sat(m.y * 1.4))) * g.sunC.w * (1.0 - rockAmt) * fade1 * 2.2;
   return TM(c, N, rgh, em);
 }
 ` };

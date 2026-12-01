@@ -54,7 +54,7 @@ fn vert(a: VIn) -> VOut {
   var p: vec3f = h * B + vel * t;
   if (mode > 2.5) { p = vec3f(fract(h.x + 0.0) * B - B * 0.5, fract(h.y + t * (0.05 + h.z * 0.05)) * B * 2.0, fract(h.z) * B - B * 0.5); p = base + vec3f(p.x * (0.3 + p.y / B), p.y, p.z * (0.3 + p.y / B)); }
   else { p = base + (fract((p - base) / B) - 0.5) * B; }
-  let size: f32 = select(select(select(0.012, 0.012 + h.x * 0.015, mode > 0.5), 0.006 + h.z * 0.008, mode > 1.5), 0.08 + h.x * 0.1, mode > 2.5);
+  let size: f32 = select(select(select(0.012, 0.012 + h.x * 0.015, mode > 0.5), 0.008 + h.z * h.z * 0.028, mode > 1.5), 0.08 + h.x * 0.1, mode > 2.5);
   let wp: vec3f = bill(p, a.pos.xy, size, vel, select(0.0, 0.045, mode < 0.5));
   o.clip = g.vp * vec4f(wp, 1.0); o.wp = wp; o.q = a.pos.xy;
   // 遠近淡出（避免盒子邊界跳動）
@@ -72,7 +72,14 @@ fn frag(v: VOut) -> vec4f {
   if (mode < 2.5) {
     // 白天是淡金色花粉，夜晚變成青綠與紫色的孢子光點，各自閃爍
     let fl: f32 = 0.5 + 0.5 * sin(g.cam.w * (1.0 + v.k.w * 2.0) + v.k.z * 40.0);
-    let glowC: vec3f = mix(vec3f(0.2, 1.0, 0.8), vec3f(0.7, 0.4, 1.0), step(0.5, v.k.z));
+    // 四種顏色的光點：青綠、紫、洋紅、琥珀（不同物種的孢子），中心亮、外圈柔光
+    let sel: f32 = v.k.z;
+    var glowC: vec3f = vec3f(0.25, 1.0, 0.85);
+    if (sel > 0.4) { glowC = vec3f(0.6, 0.45, 1.0); }
+    if (sel > 0.68) { glowC = vec3f(1.0, 0.35, 0.75); }
+    if (sel > 0.88) { glowC = vec3f(1.0, 0.72, 0.3); }
+    let core: f32 = sstep(0.45, 0.0, length(v.q));
+    glowC = glowC * (0.5 + core * 1.3);
     let dayC: vec3f = applyFog(partLight() * vec3f(1.0, 0.9, 0.6), v.wp);
     let c: vec3f = mix(dayC * a * 0.5, glowC * a * fl * 2.5, g.sunC.w);
     return vec4f(c, mix(a * 0.5, 0.0, g.sunC.w));
@@ -155,7 +162,7 @@ const Effects = {
     const rain = Sky.wCur.rain, uw = Player.underwater, q = Q.particles;
     if (rain > .05 && !uw && Cam.pos[1] < 1800) GFX.draw(PIPE.ambient, this.quad, null, Math.round(5000 * q * rain), new Float32Array([0, 40, Math.min(1, rain * 1.5), 0, 0, 0, 0, 0]));
     if (uw) GFX.draw(PIPE.ambient, this.quad, null, Math.round(3500 * q), new Float32Array([1, 24, 1, 0, 0, 0, 0, 0]));
-    else if (Cam.pos[1] < heightAt(Cam.pos[0], Cam.pos[2]) + 60 && Cam.pos[1] > SEA) { const b = biomeAt(Cam.pos[0], Cam.pos[2]); if (b[0] > .25 || b[1] > .2) GFX.draw(PIPE.ambient, this.quad, null, Math.round(1500 * q), new Float32Array([2, 30, .4 + Sky.night * .6, 0, 0, 0, 0, 0])); }
+    else if (Cam.pos[1] < heightAt(Cam.pos[0], Cam.pos[2]) + 60 && Cam.pos[1] > SEA) { const b = biomeAt(Cam.pos[0], Cam.pos[2]); if (b[0] > .25 || b[1] > .2) GFX.draw(PIPE.ambient, this.quad, null, Math.round((1200 + 2200 * Sky.glow) * q), new Float32Array([2, 30, .4 + Sky.glow * .6, 0, 0, 0, 0, 0])); }
     if (dist3(Cam.pos, POI.vents) < 260 && uw) GFX.draw(PIPE.ambient, this.quad, null, Math.round(900 * q), new Float32Array([3, 14, 1, 0, POI.vents[0], heightAt(POI.vents[0], POI.vents[2]), POI.vents[2], 0]));
   },
 };
