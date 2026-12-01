@@ -11,6 +11,18 @@ fn frag(v: VOut) -> vec4f {
   // 夜晚：行星反光造成的微弱天光（偏藍）
   c = c + scatter(rd, g.planet.xyz, g.moonC.rgb * 1.6, hk);
   c = c + vec3f(0.0016, 0.0024, 0.0045);
+  // 暮光調色（寫進天空 LUT，天空、霧與反射一致）：地平線偏桃粉、往天頂轉藍紫，
+  // 日落方向的黃色轉為橘粉；背對太陽的低空有一條粉紫色光帶
+  let dk: f32 = g.sun.w;
+  if (dk > 0.001) {
+    let upk: f32 = sstep(0.0, 0.55, rd.y);
+    let tint: vec3f = mix(vec3f(1.28, 0.8, 1.0), vec3f(0.72, 0.78, 1.4), upk);
+    let sh: vec2f = normalize(g.sun.xz + vec2f(1e-4, 0.0)); let rh: vec2f = normalize(rd.xz + vec2f(1e-4, 0.0));
+    let toward: f32 = sat(dot(rh, sh)); let anti: f32 = sat(-dot(rh, sh));
+    let warm: vec3f = mix(vec3f(1.0), vec3f(1.04, 0.8, 0.95), toward * (1.0 - upk));
+    let bx: f32 = (rd.y - 0.1) / 0.09; let belt: f32 = exp(-bx * bx) * anti;  // 不用 pow：負底數在部分 GPU 上是未定義行為
+    c = c * mix(vec3f(1.0), tint * warm, dk * 0.75) + vec3f(0.55, 0.2, 0.5) * luma(c) * belt * dk * 1.6;
+  }
   return vec4f(c, 1.0);
 }` };
 SHLIB.skyfx = { deps: ['atmo'], code: /*wgsl*/`
@@ -134,16 +146,6 @@ fn frag(v: VOut) -> vec4f {
   // 相機在水下：看不到地形的方向只剩水中散射（越往下越暗）
   if (g.water.w > 0.5) { return vec4f(uwScatter(rd, 4000.0, g.cam.y - g.water.z), 1.0); }
   var c: vec3f = skyCol(rd);
-  // 暮光調色：地平線偏桃粉、往天頂轉為藍紫；背對太陽的低空有一條粉紫色的光帶
-  let dk: f32 = g.sun.w;
-  if (dk > 0.001 && rd.y > -0.05) {
-    let upk: f32 = sstep(0.0, 0.55, rd.y);
-    let tint: vec3f = mix(vec3f(1.3, 0.78, 1.0), vec3f(0.72, 0.78, 1.4), upk);
-    let sh: vec2f = normalize(g.sun.xz + vec2f(1e-4, 0.0)); let rh: vec2f = normalize(rd.xz + vec2f(1e-4, 0.0));
-    let anti: f32 = sat(-dot(rh, sh));
-    let belt: f32 = exp(-pow((rd.y - 0.1) / 0.09, 2.0)) * anti;
-    c = c * mix(vec3f(1.0), tint, dk * 0.75) + vec3f(0.55, 0.2, 0.5) * luma(c) * belt * dk * 1.6;
-  }
   let dark: f32 = sstep(0.06, 0.004, luma(c));
   if (rd.y > -0.05) {
     c = c + (starField(rd) + nebula(rd)) * dark * sstep(-0.05, 0.05, rd.y);

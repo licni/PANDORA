@@ -55,8 +55,10 @@ fn frag(v: VOut) -> vec4f {
       let dv: vec2f = (su.xy - v.uv) * (1.0 / 24.0);
       var tuv: vec2f = v.uv + dv * hash12(v.clip.xy + vec2f(g.misc.x));
       var acc: vec3f = vec3f(0.0); var w: f32 = 1.0;
-      for (var i: i32 = 0; i < 24; i++) { tuv = tuv + dv; acc = acc + T2L(tB, sat2(tuv), 0.0).rgb * w; w = w * 0.94; }
-      let onS: f32 = sstep(1.3, 0.5, length(su.xy - 0.5));
+      // 每個樣本限亮（太陽本體不會把整個畫面沖成一片），並只在太陽附近的畫面範圍內出現
+      for (var i: i32 = 0; i < 24; i++) { tuv = tuv + dv; let sm: vec3f = T2L(tB, sat2(tuv), 0.0).rgb; acc = acc + sm / max(1.0, max(sm.r, max(sm.g, sm.b))) * w; w = w * 0.94; }
+      let asp: f32 = g.res.x / g.res.y;
+      let onS: f32 = sstep(1.3, 0.5, length(su.xy - 0.5)) * sstep(0.95, 0.1, length((su.xy - v.uv) * vec2f(asp, 1.0)));
       c = c + acc * (d.q.x / 24.0) * onS;
     }
   }

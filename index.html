@@ -1692,6 +1692,18 @@ fn frag(v: VOut) -> vec4f {
   // 夜晚：行星反光造成的微弱天光（偏藍）
   c = c + scatter(rd, g.planet.xyz, g.moonC.rgb * 1.6, hk);
   c = c + vec3f(0.0016, 0.0024, 0.0045);
+  // 暮光調色（寫進天空 LUT，天空、霧與反射一致）：地平線偏桃粉、往天頂轉藍紫，
+  // 日落方向的黃色轉為橘粉；背對太陽的低空有一條粉紫色光帶
+  let dk: f32 = g.sun.w;
+  if (dk > 0.001) {
+    let upk: f32 = sstep(0.0, 0.55, rd.y);
+    let tint: vec3f = mix(vec3f(1.28, 0.8, 1.0), vec3f(0.72, 0.78, 1.4), upk);
+    let sh: vec2f = normalize(g.sun.xz + vec2f(1e-4, 0.0)); let rh: vec2f = normalize(rd.xz + vec2f(1e-4, 0.0));
+    let toward: f32 = sat(dot(rh, sh)); let anti: f32 = sat(-dot(rh, sh));
+    let warm: vec3f = mix(vec3f(1.0), vec3f(1.04, 0.8, 0.95), toward * (1.0 - upk));
+    let bx: f32 = (rd.y - 0.1) / 0.09; let belt: f32 = exp(-bx * bx) * anti;  // 不用 pow：負底數在部分 GPU 上是未定義行為
+    c = c * mix(vec3f(1.0), tint * warm, dk * 0.75) + vec3f(0.55, 0.2, 0.5) * luma(c) * belt * dk * 1.6;
+  }
   return vec4f(c, 1.0);
 }` };
 SHLIB.skyfx = { deps: ['atmo'], code: /*wgsl*/`
@@ -1815,16 +1827,6 @@ fn frag(v: VOut) -> vec4f {
   // 相機在水下：看不到地形的方向只剩水中散射（越往下越暗）
   if (g.water.w > 0.5) { return vec4f(uwScatter(rd, 4000.0, g.cam.y - g.water.z), 1.0); }
   var c: vec3f = skyCol(rd);
-  // 暮光調色：地平線偏桃粉、往天頂轉為藍紫；背對太陽的低空有一條粉紫色的光帶
-  let dk: f32 = g.sun.w;
-  if (dk > 0.001 && rd.y > -0.05) {
-    let upk: f32 = sstep(0.0, 0.55, rd.y);
-    let tint: vec3f = mix(vec3f(1.3, 0.78, 1.0), vec3f(0.72, 0.78, 1.4), upk);
-    let sh: vec2f = normalize(g.sun.xz + vec2f(1e-4, 0.0)); let rh: vec2f = normalize(rd.xz + vec2f(1e-4, 0.0));
-    let anti: f32 = sat(-dot(rh, sh));
-    let belt: f32 = exp(-pow((rd.y - 0.1) / 0.09, 2.0)) * anti;
-    c = c * mix(vec3f(1.0), tint, dk * 0.75) + vec3f(0.55, 0.2, 0.5) * luma(c) * belt * dk * 1.6;
-  }
   let dark: f32 = sstep(0.06, 0.004, luma(c));
   if (rd.y > -0.05) {
     c = c + (starField(rd) + nebula(rd)) * dark * sstep(-0.05, 0.05, rd.y);
@@ -2406,8 +2408,10 @@ fn frag(v: VOut) -> vec4f {
       let dv: vec2f = (su.xy - v.uv) * (1.0 / 24.0);
       var tuv: vec2f = v.uv + dv * hash12(v.clip.xy + vec2f(g.misc.x));
       var acc: vec3f = vec3f(0.0); var w: f32 = 1.0;
-      for (var i: i32 = 0; i < 24; i++) { tuv = tuv + dv; acc = acc + T2L(tB, sat2(tuv), 0.0).rgb * w; w = w * 0.94; }
-      let onS: f32 = sstep(1.3, 0.5, length(su.xy - 0.5));
+      // 每個樣本限亮（太陽本體不會把整個畫面沖成一片），並只在太陽附近的畫面範圍內出現
+      for (var i: i32 = 0; i < 24; i++) { tuv = tuv + dv; let sm: vec3f = T2L(tB, sat2(tuv), 0.0).rgb; acc = acc + sm / max(1.0, max(sm.r, max(sm.g, sm.b))) * w; w = w * 0.94; }
+      let asp: f32 = g.res.x / g.res.y;
+      let onS: f32 = sstep(1.3, 0.5, length(su.xy - 0.5)) * sstep(0.95, 0.1, length((su.xy - v.uv) * vec2f(asp, 1.0)));
       c = c + acc * (d.q.x / 24.0) * onS;
     }
   }
@@ -3097,6 +3101,8 @@ const Sky = {
       // 暮光時霧色偏粉紫（與天空的暮光調色一致）
       const dk = this.dusk; this.fogC = [this.fogC[0] * (1 + .16 * dk), this.fogC[1] * (1 - .1 * dk), this.fogC[2] * (1 + .12 * dk), this.fogC[3]];
     }
+    // 暮光強度（曝光與調色都要用，先算好）
+    const dusk = Math.exp(-Math.pow(s[1] / .16, 2)) * (1 - this.night * .6); this.dusk = dusk;
     // 曝光：依場景亮度自動調整（夜晚拉高，讓發光生態清楚）
     // 以「18% 灰的地面」亮度為準：陽光（除以 π）＋天光
     const Ls = .18 * ((this.sunC[0] * .2 + this.sunC[1] * .7 + this.sunC[2] * .1) * Math.max(s[1], 0) / Math.PI + (this.amb[0] * .2 + this.amb[1] * .7 + this.amb[2] * .1) * 1.1) + .0006;
@@ -3105,7 +3111,6 @@ const Sky = {
     const target = clamp(.26 / Ls * (1 - this.night * .72) * (1 - .4 * this.dusk), .08, 60);
     this.expo = this.expo ? Math.exp(Math.log(this.expo) + (Math.log(target) - Math.log(this.expo)) * (1 - Math.exp(-dt * 1.5))) : target;
     // 調色：黃昏偏暖、夜晚偏青藍
-    const dusk = Math.exp(-Math.pow(s[1] / .16, 2)) * (1 - this.night * .6); this.dusk = dusk;
     // 基礎飽和度拉高＋全天候微幅暖調／冷調分離（電影感調色），黃昏／夜晚在此基礎上再加強
     this.grade = [1.02 + .09 * dusk - .05 * this.night, 1 - .02 * dusk - .015 * this.night, .985 - .11 * dusk + .11 * this.night, 1.2 + .1 * dusk + .1 * this.night];
     // 霧：高度指數霧（早晨較濃）＋遠距空氣透視
@@ -6280,7 +6285,7 @@ function render() {
   GFX.pass({ target: B[0] }); GFX.draw(PIPE.bloomPre, FS, null, 1, new Float32Array([1 / Frame.w, 1 / Frame.h, ex, Player.underwater ? 1 : 0]), { tA: RT.hdr.color[0] });
   for (let i = 1; i < nb; i++) { GFX.pass({ target: B[i] }); GFX.draw(PIPE.bloomDown, FS, null, 1, new Float32Array([1 / B[i - 1].w, 1 / B[i - 1].h, 0, 0]), { tA: B[i - 1].color[0] }); }
   for (let i = nb - 1; i > 0; i--) { GFX.pass({ target: B[i - 1] }); GFX.draw(PIPE.bloomUp, FS, null, 1, new Float32Array([1 / B[i].w, 1 / B[i].h, .85, 0]), { tA: B[i].color[0] }); }
-  GFX.pass({ target: RT.ldr }); const shaft = Player.underwater ? 0 : (Sky.sun[1] > -.06 ? .55 + .9 * Sky.dusk : .35) * (1 - Sky.wCur.cov * .6);  // 光束強度：暮光最強
+  GFX.pass({ target: RT.ldr }); const shaft = Player.underwater ? 0 : (Sky.sun[1] > -.06 ? .3 + .5 * Sky.dusk : .25) * (1 - Sky.wCur.cov * .6);  // 光束強度：暮光最強
   GFX.draw(PIPE.final, FS, null, 1, new Float32Array([.32, .38, 0, 0, shaft, 0, 0, 0]), { tA: RT.hdr.color[0], tB: B[0].color[0] });
   GFX.pass({ target: 'screen' }); GFX.draw(PIPE.fxaa, FS, null, 1, new Float32Array([1 / Frame.w, 1 / Frame.h, Q.fxaa, 0]), { tA: RT.ldr.color[0] });
   Hooks.late.forEach(f => f('render'));

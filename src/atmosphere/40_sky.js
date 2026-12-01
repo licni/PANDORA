@@ -78,6 +78,8 @@ const Sky = {
       // 暮光時霧色偏粉紫（與天空的暮光調色一致）
       const dk = this.dusk; this.fogC = [this.fogC[0] * (1 + .16 * dk), this.fogC[1] * (1 - .1 * dk), this.fogC[2] * (1 + .12 * dk), this.fogC[3]];
     }
+    // 暮光強度（曝光與調色都要用，先算好）
+    const dusk = Math.exp(-Math.pow(s[1] / .16, 2)) * (1 - this.night * .6); this.dusk = dusk;
     // 曝光：依場景亮度自動調整（夜晚拉高，讓發光生態清楚）
     // 以「18% 灰的地面」亮度為準：陽光（除以 π）＋天光
     const Ls = .18 * ((this.sunC[0] * .2 + this.sunC[1] * .7 + this.sunC[2] * .1) * Math.max(s[1], 0) / Math.PI + (this.amb[0] * .2 + this.amb[1] * .7 + this.amb[2] * .1) * 1.1) + .0006;
@@ -86,7 +88,6 @@ const Sky = {
     const target = clamp(.26 / Ls * (1 - this.night * .72) * (1 - .4 * this.dusk), .08, 60);
     this.expo = this.expo ? Math.exp(Math.log(this.expo) + (Math.log(target) - Math.log(this.expo)) * (1 - Math.exp(-dt * 1.5))) : target;
     // 調色：黃昏偏暖、夜晚偏青藍
-    const dusk = Math.exp(-Math.pow(s[1] / .16, 2)) * (1 - this.night * .6); this.dusk = dusk;
     // 基礎飽和度拉高＋全天候微幅暖調／冷調分離（電影感調色），黃昏／夜晚在此基礎上再加強
     this.grade = [1.02 + .09 * dusk - .05 * this.night, 1 - .02 * dusk - .015 * this.night, .985 - .11 * dusk + .11 * this.night, 1.2 + .1 * dusk + .1 * this.night];
     // 霧：高度指數霧（早晨較濃）＋遠距空氣透視
