@@ -70,6 +70,10 @@ fn frag(v: VOut) -> vec4f {
     alb = mix(vec3f(0.62, 0.58, 0.5), pb, 0.3) * (0.75 + 0.35 * sc.r); rough = 0.4;
   } else if (m == 3.0) {
     alb = d.pg.rgb * 0.3; em = d.pg.rgb * d.pg.w * (0.4 + glowK) * pulse * 2.0;
+  } else if (m == 15.0) {
+    // GLB 資產剛體部位：頂點色已在解碼時烘焙成 baseColor×頂點色，aux.yzw 為自發光顏色
+    alb = v.col.rgb; rough = 0.55; f0 = 0.045;
+    em = v.aux.yzw * (0.25 + glowK * 0.85) * pulse;
   } else {
     // 皮膚：側線發光點與花紋發光
     let lat: f32 = sstep(0.06, 0.0, abs(v.uv.y - 0.25) - 0.02) + sstep(0.06, 0.0, abs(v.uv.y - 0.75) - 0.02);

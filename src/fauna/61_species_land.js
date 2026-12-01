@@ -128,32 +128,9 @@ regSpecies({
   desc: '修長的六足奔跑者，頸部高舉、尾巴平衡。性情溫順，可作為主要地面座騎。頭部兩條感應觸鬚能與騎乘者建立連結。',
   mv: { walk: 2.4, trot: 6, run: 13, sprint: 21, turn: 2.4, accel: 6, hip: 1.62, stride: 1.7 },
   pal: { pa: C3(0x3a4f6e), pb: C3(0x9ab0b8), pc: C3(0x2e8fa8), pg: [.1, .85, 1], gi: 1.6, ptype: 1, irid: .5, bump: 1 },
-  rad: 1.1, eye: [0, .1, .25], mount: [0, .55, .15], ai: 'herd', gait: 'hex', pop: { n: 6, group: 6, habitat: 'forestEdge' },
-  build(lod) {
-    const o = {
-      front: [[0, 1.75], [.7, 1.82], [1.35, 1.9], [1.75, 2.35], [2.0, 2.9], [2.2, 3.15], [2.65, 3.05], [2.95, 2.9]],
-      tail: [[0, 1.75], [-.6, 1.72], [-1.2, 1.55], [-1.8, 1.35], [-2.3, 1.1], [-2.7, .9]],
-      legs: [{ z: 1.2, x: .28, hy: 1.62, upper: .78, lower: .8, foot: .22, pole: -1, splay: .08 }, { z: .45, x: .3, hy: 1.58, upper: .75, lower: .78, foot: .22, pole: 1, splay: .1 }, { z: -.35, x: .3, hy: 1.6, upper: .8, lower: .8, foot: .24, pole: 1, splay: .08 }],
-      profF: t => { const neck = sstep(.35, .5, t), head = sstep(.82, .9, t); let w = mix(.42, .13, neck); w = mix(w, .14, head); if (t > .93) w *= 1 - (t - .93) * 10; const h = w * (t < .4 ? 1.25 : 1.05); return [Math.max(w, .02), Math.max(h, .02)]; },
-      profT: t => { const w = .42 * (1 - t) + .03; return [w, w * 1.15]; },
-      shapeF: (t, a) => 1 + .06 * Math.cos(a * 2) * (t < .4 ? 1 : 0),
-      glowF: (t, a) => t < .45 && Math.abs(Math.cos(a)) < .25 ? 1 : 0, glowT: (t, a) => Math.abs(Math.cos(a)) < .2 ? .8 : 0,
-      legR: (t, p) => (t < .1 ? .16 : t < .45 ? .1 - t * .06 : t < .8 ? .065 : .07),
-    };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    // 頭部：觸鬚與耳鰭、眼睛
-    const head = R.fr[R.fr.length - 1];
-    cb.rigid(head, g => {
-      for (const sd of [-1, 1]) {
-        g.tube([[sd * .06, 3.2, 2.35], [sd * .15, 3.35, 2.1], [sd * .2, 3.25, 1.8], [sd * .12, 2.95, 1.55]], [.025, .02, .015, .01], 5, { col: () => [.3, 0, 0, 1], aux: (t) => [14, t > .6 ? 1 : .3, 0, 0] });
-        g.blob(1, q => ({ p: [sd * .11 + q[0] * .035, 3.12 + q[1] * .035, 2.62 + q[2] * .035], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
-        g.sheet(4, 3, (u, v) => ({ p: [sd * (.07 + v * .18), 3.2 + u * .15 + v * .08, 2.4 - u * .3], col: [0, 0, 0, 1], aux: [14, .5, v, u] }));
-      }
-    });
-    // 背上的短鬃脊
-    R.fr.slice(1, 4).forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos; g.sheet(3, 2, (u, v) => ({ p: [0, p[1] + .25 + v * .22 * (1 - u * .5), p[2] - .3 + u * .6], col: [0, 0, 0, 1], aux: [14, .6, u, v] })); }));
-    return { rig: R.rig, geo: cb.finish(), R };
-  },
+  rad: 1.1, eye: [0, .1, .25], mount: [0, 2.2, 0], ai: 'herd', gait: 'hex', pop: { n: 6, group: 6, habitat: 'forestEdge' },
+  glb: 'direhorse', // 資產 direhorse 原始 Z 長 2.03 → 配合 size 4.6 的縮放係數 4.6/2.03
+  build(lod) { return glbBuild('direhorse', 2.266); },
 });
 /* ── 六足草食獸 Tharel：低重心、背部發光骨板、成群遷徙 ── */
 regSpecies({
@@ -161,26 +138,9 @@ regSpecies({
   desc: '群居的六足草食獸，背上一排會發光的骨板用來溝通與警示。成群移動，在水邊飲水，遇到掠食者會一起奔逃。',
   mv: { walk: 1.8, trot: 4.5, run: 9, sprint: 13, turn: 1.6, accel: 4, hip: 1.25, stride: 1.4 },
   pal: { pa: C3(0x5a5466), pb: C3(0xa89a8c), pc: C3(0xb06ad8), pg: [.75, .35, 1], gi: 2.2, ptype: 2, irid: .2, bump: 1.4 },
-  rad: 1.4, eye: [0, .2, .2], mount: [0, .75, -.1], ai: 'herd', gait: 'hex', pop: { n: 14, group: 7, habitat: 'meadow' },
-  build(lod) {
-    const o = {
-      front: [[0, 1.5], [.8, 1.6], [1.6, 1.55], [2.1, 1.35], [2.5, 1.15], [2.85, .95], [3.1, .85]],
-      tail: [[0, 1.5], [-.7, 1.4], [-1.3, 1.15], [-1.8, .9], [-2.2, .7]],
-      legs: [{ z: 1.6, x: .45, hy: 1.2, upper: .62, lower: .62, foot: .25, pole: -1, splay: .2 }, { z: .7, x: .5, hy: 1.2, upper: .6, lower: .62, foot: .25, pole: 1, splay: .22 }, { z: -.25, x: .48, hy: 1.25, upper: .64, lower: .64, foot: .26, pole: 1, splay: .2 }],
-      profF: t => { let w = t < .55 ? .62 + .1 * Math.sin(t / .55 * Math.PI) : mix(.4, .18, sstep(.55, .85, t)); if (t > .9) w *= 1 - (t - .9) * 8; return [Math.max(w, .03), Math.max(w * .9, .03)]; },
-      profT: t => { const w = .58 * (1 - t) + .04; return [w, w]; },
-      shapeF: (t, a) => 1 + .08 * Math.max(0, Math.cos(a)) * (t < .55 ? 1 : 0),
-      glowF: (t, a) => 0, legR: (t) => (t < .1 ? .2 : t < .45 ? .14 : t < .8 ? .09 : .1),
-    };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    // 背部骨板（發光）
-    const plates = [...R.tl.slice(1, 3).reverse(), 'pelvis', ...R.fr.slice(1, 4)];
-    plates.forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos, h = .35 + .25 * Math.sin((i + .5) / plates.length * Math.PI);
-      for (const sd of [-1, 1]) g.sheet(4, 3, (u, v) => ({ p: [sd * (.06 + v * .12), p[1] + .5 + v * h, p[2] - .25 + u * .5 - v * .15], col: [.0, 0, 0, 1], aux: [14, .5 + .5 * v, u, v] })); }));
-    const head = R.fr[R.fr.length - 1];
-    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .16 + q[0] * .045, 1.05 + q[1] * .045, 2.75 + q[2] * .045], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); g.tube([[sd * .12, 1.15, 2.6], [sd * .3, 1.35, 2.4], [sd * .38, 1.5, 2.1]], [.05, .04, .02], 5, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] }); } });
-    return { rig: R.rig, geo: cb.finish(), R };
-  },
+  rad: 1.4, eye: [0, .2, .2], mount: [0, 1.84, 0], ai: 'herd', gait: 'hex', pop: { n: 14, group: 7, habitat: 'meadow' },
+  glb: 'tharel', // 資產 tharel 原始 Z 長 2.05 → 配合 size 5.2 的縮放係數 5.2/2.05
+  build(lod) { return glbBuild('tharel', 2.537); },
 });
 /* ── 森林獵獸 Sarnex：修長六足、可彎曲長尾、背脊刺、利爪，擅長伏擊 ── */
 regSpecies({
@@ -188,22 +148,9 @@ regSpecies({
   desc: '六足的森林掠食者，身體修長柔韌，擅長潛伏後短距離爆發衝刺。會巡邏領地、追捕草食獸，飽食後休息一段時間。',
   mv: { walk: 2, trot: 5, run: 14, sprint: 24, turn: 3.2, accel: 9, hip: 1.25, stride: 1.6 },
   pal: { pa: C3(0x3c2f4a), pb: C3(0x8a7a8c), pc: C3(0x9a4ad8), pg: [.7, .3, 1], gi: 1.4, ptype: 3, irid: .4, bump: 1.2 },
-  rad: 1.0, eye: [0, .1, .2], mount: [0, .5, 0], ai: 'predator', gait: 'hex', pop: { n: 4, group: 1, habitat: 'forest' },
-  build(lod) {
-    const o = {
-      front: [[0, 1.3], [.6, 1.35], [1.2, 1.3], [1.6, 1.38], [1.95, 1.4], [2.35, 1.3]],
-      tail: [[0, 1.3], [-.6, 1.28], [-1.2, 1.2], [-1.8, 1.15], [-2.4, 1.2], [-3.0, 1.35], [-3.5, 1.5]],
-      legs: [{ z: 1.15, x: .3, hy: 1.12, upper: .62, lower: .62, foot: .3, pole: -1, splay: .2 }, { z: .45, x: .32, hy: 1.12, upper: .6, lower: .6, foot: .28, pole: 1, splay: .25 }, { z: -.3, x: .3, hy: 1.16, upper: .66, lower: .64, foot: .3, pole: 1, splay: .22 }],
-      profF: t => { let w = t < .6 ? .34 + .06 * Math.sin(t / .6 * Math.PI) : mix(.24, .16, sstep(.6, .8, t)); if (t > .85) w *= 1 - (t - .85) * 6; return [Math.max(w, .02), Math.max(w * 1.05, .02)]; },
-      profT: t => { const w = .3 * (1 - t) + .025; return [w, w]; },
-      glowT: (t, a) => (Math.cos(a) > .85 && (t * 10 % 1) < .4) ? 1 : 0, legR: (t) => (t < .1 ? .14 : t < .45 ? .1 : t < .8 ? .06 : .07),
-    };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    const spines = [...R.fr.slice(0, 4)]; spines.forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos; for (let k = 0; k < 3; k++) g.tube([[0, p[1] + .25, p[2] - .2 + k * .2], [0, p[1] + .55 - k * .05, p[2] - .35 + k * .2]], [.04, .005], 4, { col: () => [0, 0, 0, 1], aux: () => [13, .3, 0, 0] }); }));
-    const head = R.fr[R.fr.length - 1];
-    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .14 + q[0] * .04, 1.5 + q[1] * .03, 2.3 + q[2] * .04], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); for (let k = 0; k < 4; k++) g.tube([[sd * .1, 1.25, 2.55 - k * .07], [sd * .1, 1.15, 2.57 - k * .07]], [.012, .002], 3, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] }); g.tube([[sd * .1, 1.55, 2.0], [sd * .3, 1.75, 1.6], [sd * .35, 1.7, 1.2]], [.03, .02, .004], 4, { col: () => [0, 0, 0, 1], aux: () => [13, .5, 0, 0] }); } });
-    return { rig: R.rig, geo: cb.finish(), R };
-  },
+  rad: 1.0, eye: [0, .1, .2], mount: [0, .65, 0], ai: 'predator', gait: 'hex', pop: { n: 4, group: 1, habitat: 'forest' },
+  glb: 'sarnex', // 資產 sarnex 原始 Z 長 3.13 → 配合 size 4.2 的縮放係數 4.2/3.13
+  build(lod) { return glbBuild('sarnex', 1.342); },
 });
 /* ── 晶背蟹：八足、兩螯、甲殼上長出會折射光的水晶 ── */
 regSpecies({
@@ -235,17 +182,6 @@ regSpecies({
   mv: { walk: .7, trot: 1.6, run: 3, sprint: 4, turn: 2.6, accel: 5, hip: .3, stride: .4, amphib: 1, swim: 2.5 },
   pal: { pa: C3(0x3d7a7a), pb: C3(0xd0c890), pc: C3(0xff7ad8), pg: [.2, .9, 1], gi: 1.4, ptype: 2, irid: .7, bump: .8 },
   rad: .5, eye: [0, .1, .1], ai: 'amphib', gait: 'quad', pop: { n: 10, group: 3, habitat: 'shore' },
-  build(lod) {
-    const o = {
-      front: [[0, .32], [.25, .34], [.45, .33], [.6, .32], [.72, .28]], tail: [[0, .32], [-.25, .3], [-.5, .27], [-.75, .24], [-1.0, .22]],
-      legs: [{ z: .38, x: .14, hy: .27, upper: .15, lower: .15, foot: .09, pole: -1, splay: .14 }, { z: -.05, x: .14, hy: .27, upper: .16, lower: .15, foot: .1, pole: 1, splay: .14 }],
-      profF: t => { let w = t < .6 ? .14 + .03 * Math.sin(t / .6 * Math.PI) : mix(.13, .1, t); if (t > .9) w *= 1 - (t - .9) * 7; return [Math.max(w * 1.15, .01), Math.max(w * .8, .01)]; },
-      profT: t => { const w = .12 * (1 - t) + .01; return [w * .6, w * 1.4]; }, glowT: (t, a) => Math.abs(Math.cos(a)) > .9 ? 1 : 0,
-      legR: t => t < .2 ? .045 : .03,
-    };
-    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
-    const head = R.fr[R.fr.length - 1];
-    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .09 + q[0] * .035, .4 + q[1] * .035, .62 + q[2] * .035], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); for (let k = 0; k < 3; k++) g.sheet(3, 2, (u, v) => ({ p: [sd * (.12 + u * .16), .36 + k * .05 + u * .06, .5 - k * .03 - u * .05 + v * .05], col: [0, 0, 0, 1], aux: [14, .8, u, v] })); } });
-    return { rig: R.rig, geo: cb.finish(), R };
-  },
+  glb: 'amphi', // 資產 amphi 原始 Z 長 2.14 → 配合 size 1.4 的縮放係數 1.4/2.14
+  build(lod) { return glbBuild('amphi', 0.654); },
 });

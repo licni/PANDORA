@@ -153,4 +153,62 @@ const Anim = {
     const bob = e.swimming ? 0 : Math.abs(Math.sin((e.wp || 0) * TAU)) * .04 * clamp(hs / 3, 0, 1) - (e.crouch || 0) * .35;
     P.solve([e.pos[0], e.pos[1] + bob - (e.swimming && !e.diving ? .9 : 0), e.pos[2]], e.riding && e.rideQ ? e.rideQ : qEuler(e.yaw, e.diving ? e.pitch : 0, 0), 1);
   },
+  /* GLB 資產（剛體傀儡）：依 sp.R 裡偵測到的部位類型（腿／翅膀鰭／尾／觸手／鉗爪）
+     各自用一個簡單的剛性鉸接動畫驅動，沿用與 procedural 動畫相同的相位累加器
+     （e.gp 步態、e.fp 振翅、e.swp 游動、e.jp 脈動），讓玩家與 AI 共用同一套邏輯。 */
+  glbPuppet(e, sp, dt) {
+    const P = e.pose, R = sp.R, s = e.scale, mv = sp.mv, t = Frame.t + e.seed * 8;
+    P.reset();
+    const hs = Math.hypot(e.vel[0], e.vel[2]);
+    let bob = 0;
+    if (R.legs.length) {
+      const stride = (mv.stride || 1) * s * (1 + hs / Math.max(mv.run || mv.walk || 1, .1) * .9);
+      const freq = hs > .05 * s ? hs / (stride * 2) : 0;
+      e.gp = (e.gp || 0) + freq * dt;
+      const runK = clamp(hs / Math.max(mv.run || (mv.walk || 1) * 2, .1), 0, 1.4);
+      const offs = GAIT_OFF[R.gait] || GAIT_OFF.quad, amp = .22 + runK * .4;
+      R.legs.forEach((L, i) => {
+        const cyc = ((e.gp + offs[i % offs.length]) % 1 + 1) % 1, ph = cyc * TAU;
+        const fore = Math.sin(ph) * amp, lift = Math.max(0, Math.sin(ph)) * amp * .5;
+        P.set(L.bone, qMul(qAxis(AX.x, fore), qAxis(AX.z, L.side * lift * .3)));
+      });
+      bob = freq > 0 ? Math.abs(Math.sin(e.gp * TAU * 2)) * .025 * s * (1 + runK) : 0;
+    }
+    if (R.wings.length) {
+      const aerial = sp.loco === 'fly' || sp.loco === 'driftAir' || sp.loco === 'hover';
+      if (aerial) {
+        const fk = e.flapK === undefined ? .5 : e.flapK, fold = e.fold || 0, landed = e.perched ? 1 : 0;
+        e.fp = (e.fp || 0) + (mv.flap || 2) * (.6 + fk * .8) * dt;
+        const ph = e.fp * TAU, flapAmp = (.2 + fk * .7) * (1 - fold) * (1 - landed);
+        R.wings.forEach(w => {
+          const lag = w.seg === 'outer' ? .55 : w.seg === 'rear' ? .4 : 0;
+          const wv = Math.sin(ph - lag) + .25 * Math.sin(2 * (ph - lag) - .6);
+          const dihedral = .1 + .15 * (1 - fk);
+          P.set(w.bone, qMul(qAxis(AX.z, w.side * (wv * flapAmp + dihedral) * (1 - landed) + w.side * landed * .85), qAxis(AX.x, Math.abs(wv) * flapAmp * .25)));
+        });
+      } else {
+        const spd = len(e.vel) / Math.max(s, .01);
+        e.swp = (e.swp || 0) + 1.1 * (.4 + spd * .9) * dt;
+        const ph = e.swp * TAU;
+        R.wings.forEach(w => {
+          const lag = w.seg === 'outer' ? .5 : 0;
+          const fl = Math.sin(ph - lag + (w.side > 0 ? 0 : Math.PI * .15)) * .3;
+          P.set(w.bone, qMul(qAxis(AX.z, w.side * fl), qAxis(AX.y, w.side * fl * .3)));
+        });
+      }
+    }
+    if (R.tail !== null) {
+      const sway = (sp.loco === 'swim' || sp.loco === 'swimAir') ? Math.sin((e.swp || 0) * TAU) * .25 : Math.sin(t * 1.1) * .06 - (e.turnRate || 0) * .25;
+      P.set(R.tail, qAxis(AX.y, clamp(sway, -.6, .6)));
+    }
+    if (R.tendrils.length) {
+      e.jp = (e.jp || 0) + (mv.pulse || .8) * dt * (.6 + (e.thrust || .3));
+      const c = Math.sin(e.jp * TAU); e.pulse = Math.max(0, c) * Math.max(0, c);
+      const v = e.vel;
+      R.tendrils.forEach(T => { const k = T.idx; const a = Math.sin(t * 1.3 + k * 1.7) * .18 + e.pulse * .22 + v[2] * .1; P.set(T.bone, qMul(qAxis(AX.x, a), qAxis(AX.z, Math.cos(t + k * 2.1) * .14 + v[0] * .1))); });
+    }
+    if (R.claws.length) R.claws.forEach(C => P.set(C.bone, qAxis(AX.y, C.side * (.08 + .05 * Math.sin(t * .8 + C.side)))));
+    const rootQ = qEuler(e.yaw, e.pitch, e.roll);
+    P.solve([e.pos[0], e.pos[1] + bob, e.pos[2]], rootQ, s);
+  },
 };
