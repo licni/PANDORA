@@ -75,7 +75,8 @@ const Sky = {
     this.expo = this.expo ? Math.exp(Math.log(this.expo) + (Math.log(target) - Math.log(this.expo)) * (1 - Math.exp(-dt * 1.5))) : target;
     // 調色：黃昏偏暖、夜晚偏青藍
     const dusk = Math.exp(-Math.pow(s[1] / .16, 2)) * (1 - this.night * .6);
-    this.grade = [1 + .08 * dusk - .06 * this.night, 1 - .02 * dusk - .01 * this.night, 1 - .1 * dusk + .1 * this.night, 1 + .1 * dusk + .08 * this.night];
+    // 基礎飽和度拉高＋全天候微幅暖調／冷調分離（電影感調色），黃昏／夜晚在此基礎上再加強
+    this.grade = [1.02 + .09 * dusk - .05 * this.night, 1 - .02 * dusk - .015 * this.night, .985 - .11 * dusk + .11 * this.night, 1.3 + .14 * dusk + .1 * this.night];
     // 霧：高度指數霧（早晨較濃）＋遠距空氣透視
     const morning = Math.exp(-Math.pow((this.hour - 6.5) / 1.6, 2));
     this.fog = [.00028 * this.wCur.fog * (1 + morning * 2.5), 1 / 260, 0, .000022 * (1 + this.wCur.fog * .15)];

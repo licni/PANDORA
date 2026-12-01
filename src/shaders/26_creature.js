@@ -37,7 +37,7 @@ fn frag(v: VOut) -> vec4f {
   var N: vec3f = normalize(v.n); if (!FRONT_) { N = -N; }
   let V: vec3f = normalize(g.cam.xyz - v.wp);
   let t: f32 = g.cam.w; let seed: f32 = v.ci.z;
-  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -180.0, v.wp.y)) * 0.8 + 0.2;
+  let glowK: f32 = max(g.sunC.w, sstep(-40.0, -180.0, v.wp.y)) * 0.68 + 0.32;
   let pulse: f32 = 0.7 + 0.3 * sin(t * (0.8 + seed * 0.7) + v.ci.w * 6.28 + v.uv.x * 6.0);
   let hueShift: f32 = (v.ci.y - 0.5) * 0.25;
   var pa: vec3f = d.pa.rgb * (1.0 + vec3f(hueShift, -hueShift * 0.5, -hueShift));
@@ -73,7 +73,7 @@ fn frag(v: VOut) -> vec4f {
   } else if (m == 15.0) {
     // GLB 資產剛體部位：頂點色已在解碼時烘焙成 baseColor×頂點色，aux.yzw 為自發光顏色
     alb = v.col.rgb; rough = 0.55; f0 = 0.045;
-    em = v.aux.yzw * (0.25 + glowK * 0.85) * pulse;
+    em = v.aux.yzw * (0.3 + glowK * 1.1) * pulse;
   } else {
     // 皮膚：側線發光點與花紋發光
     let lat: f32 = sstep(0.06, 0.0, abs(v.uv.y - 0.25) - 0.02) + sstep(0.06, 0.0, abs(v.uv.y - 0.75) - 0.02);
@@ -130,7 +130,7 @@ fn frag(v: VOut) -> vec4f {
   alb = mix(alb, d.cb.rgb * 0.4, sstep(0.45, 0.55, sin(v.uv.x * 30.0 + v.h.x * 6.0) * 0.5 + 0.5) * d.ca.w);
   if (m == 11.0) { alb = mix(alb, d.cb.rgb, 0.5); }
   var s: Surf = mkSurf(alb, N); s.rough = 0.4; s.f0 = 0.06; s.tr = select(0.1, 0.9, m == 11.0); s.trC = d.cb.rgb * 1.5;
-  let glowK: f32 = max(g.sunC.w, sstep(-30.0, -150.0, v.wp.y));
+  let glowK: f32 = max(g.sunC.w, sstep(-30.0, -150.0, v.wp.y)) * 0.7 + 0.3;
   s.em = d.cb.rgb * d.cb.w * glowK * (0.6 + 0.4 * sin(g.cam.w * 2.0 + v.h.y * 30.0)) * v.aux.y;
   s.sh = shadowAt(v.wp, N);
   return vec4f(applyFog(shade(s, v.wp), v.wp), 1.0);

@@ -13,7 +13,7 @@ fn frag(v: VOut) -> vec4f {
   c = c + (smp(uv + vec2f(-2.0 * px.x, -2.0 * px.y)) + smp(uv + vec2f(2.0 * px.x, -2.0 * px.y)) + smp(uv + vec2f(-2.0 * px.x, 2.0 * px.y)) + smp(uv + vec2f(2.0 * px.x, 2.0 * px.y))) * 0.03125;
   // 只取高亮部分（柔和門檻），避免整片畫面泛白
   let e: f32 = d.p.z; let l: f32 = luma(c) * e;
-  let k: f32 = sat((l - 0.9) / 1.6); let w: f32 = k * k / max(l, 1e-4) * 1.4 + select(0.0, 0.08, d.p.w > 0.5);
+  let k: f32 = sat((l - 0.78) / 1.3); let w: f32 = k * k / max(l, 1e-4) * 1.75 + select(0.0, 0.1, d.p.w > 0.5);
   return vec4f(c * w * e, 1.0);
 }` };
 PROGS.bloomDown = { vout: [['uv', 'vec2f']], tex: [['tA']], dr: ['p'], code: FS_VERT + /*wgsl*/`
