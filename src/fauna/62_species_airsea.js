@@ -32,9 +32,16 @@ regSpecies({
   desc: '能長途飛行的共生座騎，翼膜半透明且帶虹彩，尾端有數條發光尾帶。可騎乘，擅長振翅爬升與長距離滑翔。',
   mv: { cruise: 22, max: 46, min: 9, turn: 1.25, climb: 9, mass: 1, flap: 2.4, glide: .9 },
   pal: { pa: C3(0x3b5a8a), pb: C3(0xd8d0c4), pc: C3(0xb8a8ff), pg: [.5, .7, 1], gi: 1.3, ptype: 1, irid: .9, bump: .7, tr: 1.4 },
-  rad: 1.6, eye: [0, .15, .1], mount: [0, .88, .3], ai: 'flyer', pop: { n: 8, group: 1, habitat: 'islands' },
-  glb: 'vaerun', // 資產 vaerun 原始 Z 長 2.66 → 配合 size 6.5 的縮放係數 6.5/2.66
-  build(lod) { return glbBuild('vaerun', 2.444); },
+  rad: 1.6, eye: [0, .15, .1], mount: [0, .42, .55], ai: 'flyer', pop: { n: 8, group: 1, habitat: 'islands' },
+  build(lod) {
+    return wyvern(lod, {
+      s: 1, front: [[0, 0], [.6, .05], [1.15, .1], [1.55, .28], [1.95, .42], [2.45, .42], [2.95, .3]], tail: [[0, 0], [-.6, -.02], [-1.3, 0], [-2.0, .03], [-2.7, .06], [-3.3, .08]],
+      wings: [{ at: 'f1', x: .22, y: .1, z: .95, arm: .95, fore: 1.15, fing: [[2.1, .1], [1.75, .75], [1.3, 1.35]], thick: .09, root: 1.7, glow: .3 }],
+      profF: t => { let r = t < .4 ? .26 + .05 * Math.sin(t / .4 * Math.PI) : mix(.13, .1, sstep(.4, .7, t)); if (t > .8) r = mix(r, .02, sstep(.8, 1, t)); return r; },
+      profT: t => .2 * (1 - t) + .02, ribbons: 3, ribL: 1.8, eyeX: .08, eyeY: .05, eyeZ: .2,
+      crest: [[.04, .08, .05, .12, .25, -.35, .025, .6], [.05, .05, -.05, .14, .15, -.45, .02, .3]], glowF: (t, a) => Math.abs(Math.cos(a)) < .15 && t < .5 ? 1 : 0, keel: .25,
+    });
+  },
 });
 /* ── 天空霸主 Veltharon：45～60 m 翼展、四翼（前大後小）、橙紅與藍色翼膜 ── */
 regSpecies({
@@ -43,8 +50,15 @@ regSpecies({
   mv: { cruise: 30, max: 70, min: 16, turn: .45, climb: 7, mass: 30, flap: .55, glide: .97 },
   pal: { pa: C3(0x6a4a3a), pb: C3(0xc8b4a0), pc: C3(0xe0602a), pg: [.3, .6, 1], gi: 1.2, ptype: 3, irid: .3, bump: 1.6, tr: 1.2 },
   rad: 12, eye: [0, 1, .5], ai: 'apex', pop: { n: 3, group: 1, habitat: 'sky', global: 1 }, lod: { d1: 700, cull: 9000 },
-  glb: 'veltharon', // 資產 veltharon 原始 Z 長 2.39 → 配合 size 34 的縮放係數 34/2.39
-  build(lod) { return glbBuild('veltharon', 14.23); },
+  build(lod) {
+    return wyvern(lod, {
+      s: 6, front: [[0, 0], [.7, .05], [1.3, .1], [1.75, .22], [2.15, .3], [2.65, .26], [3.1, .1]], tail: [[0, 0], [-.6, -.02], [-1.25, 0], [-1.9, .02], [-2.6, .04], [-3.3, .04]],
+      wings: [{ at: 'f1', x: .28, y: .12, z: 1.0, arm: .9, fore: 1.2, fing: [[2.4, .12], [1.9, .8], [1.4, 1.4]], thick: .1, root: 1.5, glow: .5 }, { at: 'pelvis', x: .2, y: .02, z: -.35, arm: .35, fore: .5, fing: [[1.0, .4], [.7, 1.2]], thick: .06, root: .9, glow: .3 }],
+      profF: t => { let r = t < .45 ? .32 + .06 * Math.sin(t / .45 * Math.PI) : mix(.2, .16, sstep(.45, .7, t)); if (t > .85) r = mix(r, .03, sstep(.85, 1, t)); return r; },
+      profT: t => .24 * (1 - t) + .02, eyeX: .12, eyeY: .08, eyeZ: .25, teeth: 6,
+      crest: [[.08, .12, 0, .3, .5, -.6, .05, .4], [.1, .06, -.1, .35, .25, -.75, .04, .2], [.06, .15, .1, .15, .55, -.3, .035, .6]], crestSail: .35, glowF: (t, a) => (Math.cos(a) > .9 && t < .7) ? .8 : 0, keel: .3,
+    });
+  },
 });
 /* ── 暮光飛鳥 Rilak：小型、橙紫色翼膜，大群飛行（群體以實例化繪製，個體可化身） ── */
 regSpecies({
@@ -53,8 +67,13 @@ regSpecies({
   mv: { cruise: 11, max: 22, min: 4, turn: 3.2, climb: 7, mass: .05, flap: 7, glide: .8 },
   pal: { pa: C3(0x5a4a6a), pb: C3(0xe8c8a0), pc: C3(0xff8a3a), pg: [1, .5, .3], gi: 1, ptype: 1, irid: .6, bump: .4, tr: 1.6 },
   rad: .3, eye: [0, .03, .02], ai: 'flyer', swarm: 'bird', pop: { n: 0 },
-  glb: 'rilak', // 資產 rilak 原始 Z 長 1.79 → 配合 size .9 的縮放係數 .9/1.79
-  build(lod) { return glbBuild('rilak', 0.503); },
+  build(lod) {
+    return wyvern(lod, {
+      s: .2, front: [[0, 0], [.6, .05], [1.1, .1], [1.5, .25], [1.85, .3], [2.3, .2]], tail: [[0, 0], [-.7, 0], [-1.4, .02], [-2.0, .04]],
+      wings: [{ at: 'f1', x: .25, y: .1, z: .9, arm: .8, fore: 1.0, fing: [[1.8, .2], [1.4, .9], [1.0, 1.5]], thick: .1, root: 1.4 }],
+      profF: t => t < .5 ? .28 : mix(.18, .03, sstep(.6, 1, t)), profT: t => .2 * (1 - t) + .04, eyeX: .1, eyeY: .06, eyeZ: .15, ribbons: 2, ribL: 1.2,
+    });
+  },
 });
 /* ── 授粉飛蟲 Glimmerwing：四翼、長口器，在花卉之間懸停 ── */
 regSpecies({
@@ -97,8 +116,18 @@ regSpecies({
   mv: { cruise: 7, max: 16, min: 0, turn: .06, climb: 2, mass: 1e4, swim: 1 },
   pal: { pa: C3(0x2a3a5a), pb: C3(0xb8c4d0), pc: C3(0x3a6aa8), pg: [.4, .7, 1], gi: 1.4, ptype: 2, irid: .4, bump: 2, tr: .6 },
   rad: 20, eye: [0, .1, .3], ai: 'whale', pop: { n: 3, group: 1, habitat: 'ocean', global: 1 }, lod: { d1: 1500, cull: 9000 },
-  glb: 'veilkhar', // 資產 veilkhar 原始 Z 長 2.85 → 配合 size 150 的縮放係數 150/2.85
-  build(lod) { return glbBuild('veilkhar', 52.63); },
+  build(lod) {
+    const { cb, R, s } = cetacean(lod, {
+      s: 15, spine: [[5.1, .1], [4.4, .25], [3.4, .3], [2.2, .25], [1.0, .2], [-.3, .15], [-1.6, .1], [-2.8, .05], [-3.9, 0], [-4.8, .02]], root: 4,
+      fins: [{ z: 2.6, x: .55, y: -.25, len: 1.8, sweep: 1 }], fluke: 1.1, wide: 1.15, ventral: .08,
+      prof: g0 => { const t = g0; return t < .08 ? .25 + t * 4 : t < .45 ? .58 + .1 * Math.sin((t - .08) / .37 * Math.PI) : .62 * Math.pow(1 - (t - .45) / .55, 1.3) + .05; },
+      glow: (g0, a) => (Math.abs(Math.cos(a) - .2) < .25 && (g0 * 30 % 1) < .45) ? 1 : 0,
+    });
+    // 鬚板（嘴部的縱褶與發光鬚）
+    const hb = R.fw[R.fw.length - 1], hp = R.rig.b[R.rig.i(hb)].pos;
+    cb.rigid(hb, g => { for (let k = 0; k < (lod ? 6 : 16); k++) for (const sd of [-1, 1]) { const z = hp[2] - k * 1.4; g.tube([[sd * 4.2, hp[1] - 3, z], [sd * 3.0, hp[1] - 4.6, z - .4]], [.15, .08], 3, { col: () => [1, 0, 0, 1], aux: () => [14, .9, 0, 0] }); } for (const sd of [-1, 1]) g.blob(1, q => ({ p: [sd * 5.2 + q[0] * .6, hp[1] + .5 + q[1] * .6, hp[2] - 6 + q[2] * .6], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
 });
 /* ── 雲海巨鯨 Nimbora：180～260 m，背上的巨大氣囊、寬大的半透明鰭，緩慢穿越雲層 ── */
 regSpecies({
@@ -107,8 +136,17 @@ regSpecies({
   mv: { cruise: 9, max: 18, min: 0, turn: .045, climb: 3, mass: 2e4, swim: 1 },
   pal: { pa: C3(0x4a5a8a), pb: C3(0xd8dce8), pc: C3(0x8ab0ff), pg: [.45, .7, 1], gi: 1.6, ptype: 2, irid: .6, bump: 1.6, tr: 1.2 },
   rad: 30, eye: [0, .1, .3], ai: 'skywhale', pop: { n: 2, group: 1, habitat: 'cloudsea', global: 1 }, lod: { d1: 2000, cull: 14000 },
-  glb: 'nimbora', // 資產 nimbora 原始 Z 長 3.01 → 配合 size 220 的縮放係數 220/3.01
-  build(lod) { return glbBuild('nimbora', 73.09); },
+  build(lod) {
+    const { cb, R } = cetacean(lod, {
+      s: 22, spine: [[5.0, .2], [4.2, .35], [3.2, .4], [2.0, .35], [.8, .3], [-.5, .2], [-1.7, .12], [-2.8, .06], [-3.8, .02], [-4.6, 0]], root: 4,
+      fins: [{ z: 2.2, x: .5, y: -.1, len: 2.6, sweep: 1.3 }, { z: -1.0, x: .4, y: -.05, len: 1.5, sweep: 1.2 }], fluke: 1.3, wide: 1.25,
+      prof: g0 => { const t = g0; return t < .07 ? .3 + t * 4 : t < .5 ? .6 + .08 * Math.sin((t - .07) / .43 * Math.PI) : .62 * Math.pow(1 - (t - .5) / .5, 1.4) + .04; },
+      glow: (g0, a) => (Math.cos(a) > .8 && (g0 * 24 % 1) < .3) ? 1 : 0,
+    });
+    // 氣囊：背上一串半透明囊體
+    R.fw.slice(0, 3).concat(R.bw.slice(1, 3)).forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos, r = 4.5 + 2 * Math.sin(i * 1.7); g.blob(lod ? 1 : 2, q => ({ p: [q[0] * r * 1.4, p[1] + 10 + q[1] * r, p[2] + q[2] * r * 1.6], col: [0, 0, 0, 1], aux: [11, .5, .5 + q[1] * .5, 0] })); }));
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
 });
 /* ── 光翼魟魚 Lumenray：25～40 m 翼展，透明發光翼鰭，成群優雅游動 ── */
 regSpecies({
@@ -117,8 +155,16 @@ regSpecies({
   mv: { cruise: 4, max: 11, min: 0, turn: .35, climb: 2, mass: 50, swim: 1, ray: 1 },
   pal: { pa: C3(0x2a3a6a), pb: C3(0xc0c8e8), pc: C3(0x8a9aff), pg: [.5, .6, 1], gi: 2, ptype: 1, irid: .8, bump: .5, tr: 1.6 },
   rad: 6, eye: [0, .5, .3], ai: 'school', pop: { n: 6, group: 3, habitat: 'reefDeep' }, lod: { d1: 400, cull: 3000 },
-  glb: 'lumenray', // 資產 lumenray 原始 Z 長 2.15 → 配合 size 18 的縮放係數 18/2.15
-  build(lod) { return glbBuild('lumenray', 8.37); },
+  build(lod) {
+    const s = 3.2, S = [[3.0, 0], [2.2, .05], [1.2, .1], [.2, .08], [-.8, .05], [-1.8, 0], [-3.2, 0], [-5.5, 0]].map(p => [p[0] * s, p[1] * s]);
+    const R = swimRig({ spine: S, root: 3, fins: [{ z: 1.2 * s, x: .5 * s, y: 0, len: 4.4 * s, sweep: .55 }] });
+    const cb = new CB(R.rig);
+    cb.sweep([...R.fw, [0, S[0][1], S[0][0]]], lod ? 6 : 14, lod ? 8 : 14, t => { const r = (.75 - t * .45) * s; return [r * 1.3, r * .45]; }, { col: (t, a) => [sstep(.2, -.6, Math.cos(a)), 0, 0, 1], aux: () => [9, 0, 0, 0], capStart: false });
+    cb.sweep([...R.bw, [0, S[S.length - 1][1], S[S.length - 1][0]]], lod ? 8 : 18, lod ? 6 : 10, t => { const r = (.75 * Math.pow(1 - t, 1.8) + .03) * s; return [r * 1.2, r * .5]; }, { col: (t, a) => [sstep(.2, -.6, Math.cos(a)), 0, 0, 1], aux: () => [9, 0, 0, 0], capStart: false });
+    for (const f of R.fins) cb.membrane([f.a, f.b, f.tip], [[f.pa[0] * .8, f.pa[1], f.pa[2] - 2.6 * s], [f.pb[0] * .9, f.pb[1], f.pb[2] - 1.6 * s], [f.tip[0], f.tip[1], f.tip[2] - .3 * s]], lod ? 4 : 10, lod ? 3 : 7, { aux: (u, v) => [11, 1, u, v], billow: [0, .1 * s, 0] });
+    cb.rigid(R.fw[R.fw.length - 1], g => { for (const sd of [-1, 1]) { g.sheet(3, 2, (u, v) => ({ p: [sd * (.45 + v * .2) * s, -.05 * s, (2.6 + u * .9) * s], col: [0, 0, 0, 1], aux: [14, .5, u, v] })); g.blob(1, q => ({ p: [sd * .55 * s + q[0] * .1 * s, .1 * s + q[1] * .1 * s, 2.4 * s + q[2] * .1 * s], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); } });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
 });
 /* ── 虹彩礁魚 Reef Stalker：多層魚鰭、條紋，可化身（群體以實例化繪製） ── */
 regSpecies({
@@ -127,8 +173,20 @@ regSpecies({
   mv: { cruise: 1.2, max: 5, min: 0, turn: 4, climb: 2, mass: .01, swim: 1 },
   pal: { pa: C3(0x1a6aa8), pb: C3(0xf0c040), pc: C3(0xff6a3a), pg: [.3, .8, 1], gi: .8, ptype: 1, irid: 1, bump: .4, tr: 1.2 },
   rad: .1, eye: [0, .02, .03], ai: 'fish', swarm: 'fish', pop: { n: 0 }, lod: { d1: 25, cull: 200 },
-  glb: 'reefstalker', // 資產 reefstalker 原始 Z 長 1.33 → 配合 size .45 的縮放係數 .45/1.33
-  build(lod) { return glbBuild('reefstalker', 0.338); },
+  build(lod) {
+    const s = .09, S = [[2.5, 0], [1.8, .1], [.8, .15], [-.2, .1], [-1.2, .05], [-2.0, 0], [-2.6, 0]].map(p => [p[0] * s, p[1] * s]);
+    const R = swimRig({ spine: S, root: 2, fins: [{ z: .9 * s, x: .25 * s, y: -.2 * s, len: 1.0 * s, sweep: 1 }] }), cb = new CB(R.rig);
+    const prof = t => Math.sin(Math.PI * Math.min(1, t * 1.1 + .05)) * .95 * s + .02 * s;
+    cb.sweep([...R.fw, [0, S[0][1], S[0][0]]], lod ? 4 : 10, lod ? 6 : 12, t => { const r = prof(.4 - t * .4); return [r * .45, r * 1.3]; }, { col: (t, a) => [sstep(.2, -.6, Math.cos(a)), 0, 0, 1], aux: () => [9, 0, 0, 0], capStart: false });
+    cb.sweep([...R.bw, [0, S[S.length - 1][1], S[S.length - 1][0]]], lod ? 4 : 10, lod ? 6 : 12, t => { const r = prof(.4 + t * .6); return [r * .45, r * 1.3]; }, { col: (t, a) => [sstep(.2, -.6, Math.cos(a)), 0, 0, 1], aux: () => [9, 0, 0, 0], capStart: false });
+    const tb = R.bw[R.bw.length - 1], tp = [0, S[S.length - 1][1], S[S.length - 1][0]];
+    cb.membrane([tb, tp], [[0, tp[1] + 1.1 * s, tp[2] - .9 * s], [0, tp[1] + 1.2 * s, tp[2] - 1.2 * s]], 2, 3, { aux: (u, v) => [14, .3, u, v] });
+    cb.membrane([tb, tp], [[0, tp[1] - 1.1 * s, tp[2] - .9 * s], [0, tp[1] - 1.2 * s, tp[2] - 1.2 * s]], 2, 3, { aux: (u, v) => [14, .3, u, v] });
+    cb.membrane([R.fw[0], R.bw[1], R.bw[2]], [[0, 1.6 * s, .6 * s], [0, 1.4 * s, -.6 * s], [0, .9 * s, -1.4 * s]], 4, 3, { aux: (u, v) => [14, .2, u, v] });
+    for (const f of R.fins) cb.membrane([f.a, f.b, f.tip], [[f.pa[0], f.pa[1], f.pa[2] - .4 * s], [f.pb[0], f.pb[1], f.pb[2] - .4 * s], [f.tip[0], f.tip[1], f.tip[2] - .1 * s]], 2, 2, { aux: (u, v) => [14, .2, u, v] });
+    cb.rigid(R.fw[R.fw.length - 1], g => { for (const sd of [-1, 1]) g.blob(1, q => ({ p: [sd * .3 * s + q[0] * .18 * s, .3 * s + q[1] * .18 * s, 1.9 * s + q[2] * .18 * s], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
 });
 /* ── 水母共用：傘（收縮推進）＋多條觸手骨鏈 ── */
 function jellyBody(lod, s, nT, tl, oral) {
@@ -148,8 +206,7 @@ regSpecies({
   mv: { cruise: .5, max: 1.6, min: 0, turn: .8, climb: 1, mass: .5, pulse: 1.2 },
   pal: { pa: C3(0x8ab0ff), pb: C3(0xf0e0ff), pc: C3(0xb8c8ff), pg: [.55, .5, 1], gi: 2.4, ptype: 1, irid: 1, bump: 0, tr: 2, jelly: 1 },
   rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 16, group: 4, habitat: 'reef' },
-  glb: 'glassdrifter', // 資產 glassdrifter 原始 Y 高 1.55（鐘＋觸手的垂直範圍）→ 配合 size 1.6 的縮放係數 1.6/1.55
-  build(lod) { return glbBuild('glassdrifter', 1.032); },
+  build(lod) { return jellyBody(lod, 1, 8, 3.2, 4); },
 });
 regSpecies({
   id: 'nemeth', name: '浮空水母', en: 'Nemeth Sky Jelly', cat: '飛行生物', habitat: '浮空岩柱群周圍', size: 1.4, loco: 'driftAir',
@@ -157,178 +214,7 @@ regSpecies({
   mv: { cruise: .7, max: 2, min: 0, turn: .6, climb: 1, mass: .3, pulse: .8 },
   pal: { pa: C3(0xd8a0ff), pb: C3(0xfff0f8), pc: C3(0xffb0e8), pg: [1, .5, .9], gi: 2.4, ptype: 1, irid: 1, bump: 0, tr: 2, jelly: 1 },
   rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 14, group: 5, habitat: 'islandsAir' },
-  glb: 'nemeth', // 資產 nemeth 原始 Y 高 1.31（囊體＋觸鬚的垂直範圍）→ 配合 size 1.4 的縮放係數 1.4/1.31
-  build(lod) { return glbBuild('nemeth', 1.069); },
-});
-/* ── 天空魟魚 Thalor：巨大三角翼膜、青藍色星點紋路，優雅滑翔 ── */
-regSpecies({
-  id: 'thalor', name: '天空魟魚', en: 'Thalor', cat: '飛行生物', habitat: '浮空岩柱群周圍', size: 7, span: 11, loco: 'fly',
-  desc: '擁有巨大三角形翼膜的飛行生物，體表帶有青藍色星點紋路，極少振翅，多數時間在氣流間優雅滑翔。',
-  mv: { cruise: 9, max: 20, min: 3, turn: .7, climb: 4, mass: 3, flap: 1.2, glide: 1.1 },
-  pal: { pa: C3(0x2a4a7a), pb: C3(0xb0d0f0), pc: C3(0x60e0ff), pg: [.4, .9, 1], gi: 1.8, ptype: 1, irid: .8, bump: .3, tr: .8 },
-  rad: 1.4, ai: 'flyer', pop: { n: 5, group: 2, habitat: 'islandsAir' },
-  glb: 'thalor', // 資產 thalor 原始 Z 長 1.67 → 配合 size 7 的縮放係數 7/1.67
-  build(lod) { return glbBuild('thalor', 4.192); },
-});
-/* ── 峭壁獵鷹 Karveth：彎曲巨喙、尖銳利爪、骨質頭冠，會在峭壁築巢 ── */
-regSpecies({
-  id: 'karveth', name: '峭壁獵鷹', en: 'Karveth', cat: '飛行生物', habitat: '山崖、峭壁', size: 2.2, span: 2.3, loco: 'fly',
-  desc: '擁有彎曲巨喙與尖銳利爪的掠食性飛行生物，頭上有骨質頭冠，在陡峭岩壁上築巢，俯衝速度極快。',
-  mv: { cruise: 14, max: 32, min: 5, turn: 2.5, climb: 10, mass: .3, flap: 3, glide: .85 },
-  pal: { pa: C3(0x5a4030), pb: C3(0xc89860), pc: C3(0xffb830), pg: [1, .6, .2], gi: 1.2, ptype: 2, irid: .2, bump: .7 },
-  rad: .7, ai: 'predator', pop: { n: 6, group: 1, habitat: 'islands' },
-  glb: 'karveth', // 資產 karveth 原始 Z 長 1.78 → 配合 size 2.2 的縮放係數 2.2/1.78
-  build(lod) { return glbBuild('karveth', 1.236); },
-});
-/* ── 天空巨龍 Sky Dragon：極稀有巨型翼龍，寬大翼展、長尾與多層骨質頭冠 ── */
-regSpecies({
-  id: 'skydragon', name: '天空巨龍', en: 'Sky Dragon', cat: '空中巨獸', habitat: '高空、浮空岩柱群', size: 42, span: 53, loco: 'fly',
-  desc: '極為稀有的巨型翼龍，翼展寬大，頭上有多層骨質頭冠，長尾隨風擺動。通常獨自翱翔於雲海之上的高空。',
-  mv: { cruise: 26, max: 60, min: 12, turn: .3, climb: 6, mass: 40, flap: .4, glide: 1 },
-  pal: { pa: C3(0x3a2a4a), pb: C3(0x8a70a0), pc: C3(0xd8a0ff), pg: [.6, .4, 1], gi: 1.6, ptype: 1, irid: .7, bump: .6 },
-  rad: 13, ai: 'apex', pop: { n: 1, group: 1, habitat: 'sky', global: 1 }, lod: { d1: 1800, cull: 12000 },
-  glb: 'skydragon', // 資產 skydragon 原始 Z 長 2.52 → 配合 size 42 的縮放係數 42/2.52
-  build(lod) { return glbBuild('skydragon', 16.667); },
-});
-/* ── 骨甲獵獸 Gravethorn：大型甲殼翼獸，突出骨刺、鉤爪，主要在浮島間活動 ── */
-regSpecies({
-  id: 'gravethorn', name: '骨甲獵獸', en: 'Gravethorn', cat: '飛行生物', habitat: '浮空岩柱群周圍', size: 9, span: 8.5, loco: 'fly',
-  desc: '披覆甲殼的大型飛行掠食者，身上突出尖銳骨刺，前肢有鉤爪，主要在浮空岩柱群之間獵食其他飛行生物。',
-  mv: { cruise: 12, max: 26, min: 6, turn: 1, climb: 5, mass: 5, flap: 1.6, glide: .8 },
-  pal: { pa: C3(0x4a4038), pb: C3(0x9a8868), pc: C3(0xd8c040), pg: [.9, .8, .3], gi: 1.1, ptype: 2, irid: .25, bump: 1.4 },
-  rad: 2.7, ai: 'predator', pop: { n: 4, group: 1, habitat: 'islands' },
-  glb: 'gravethorn', // 資產 gravethorn 原始 Z 長 1.72 → 配合 size 9 的縮放係數 9/1.72
-  build(lod) { return glbBuild('gravethorn', 5.233); },
-});
-/* ── 暗影翼獸 Shadowkel：紫色翼膜、尖銳頭部，於森林樹冠及懸崖伏擊獵物 ── */
-regSpecies({
-  id: 'shadowkel', name: '暗影翼獸', en: 'Shadowkel', cat: '飛行生物', habitat: '巨木森林樹冠、山崖', size: 4.5, span: 4.6, loco: 'fly',
-  desc: '擁有紫色翼膜與尖銳頭部的伏擊型飛行掠食者，常棲息在森林樹冠或懸崖上靜止不動，等待獵物靠近時俯衝突襲。',
-  mv: { cruise: 13, max: 30, min: 4, turn: 2, climb: 8, mass: 1.2, flap: 2.2, glide: .85 },
-  pal: { pa: C3(0x3a1a4a), pb: C3(0x7a4a9a), pc: C3(0xb060ff), pg: [.6, .3, 1], gi: 1.4, ptype: 1, irid: .6, bump: .5, tr: .5 },
-  rad: 1.4, ai: 'predator', pop: { n: 5, group: 1, habitat: 'forest' },
-  glb: 'shadowkel', // 資產 shadowkel 原始 Z 長 1.99 → 配合 size 4.5 的縮放係數 4.5/1.99
-  build(lod) { return glbBuild('shadowkel', 2.261); },
-});
-/* ── 雷暴飛龍 Thraesk：70～110 m 蛇形飛龍，多組鰭翼，沿身體具有脈衝發光器官 ── */
-regSpecies({
-  id: 'thraesk', name: '雷暴飛龍', en: 'Thraesk', cat: '空中巨獸', habitat: '高空、雷雨雲層', size: 90, loco: 'fly',
-  desc: '蛇形身軀的巨型飛龍，沿著身體兩側有多組鰭翼，皮膚上的發光器官會隨著牠的擺動產生脈衝式閃光，常出沒於雷雨雲層附近。',
-  mv: { cruise: 20, max: 42, min: 10, turn: .25, climb: 5, mass: 60, flap: .5, glide: .9 },
-  pal: { pa: C3(0x2a3a4a), pb: C3(0x6a90b0), pc: C3(0xffe060), pg: [1, .9, .4], gi: 1.8, ptype: 1, irid: .5, bump: .8 },
-  rad: 14, ai: 'apex', pop: { n: 2, group: 1, habitat: 'sky', global: 1 }, lod: { d1: 1500, cull: 10000 },
-  glb: 'thraesk', // 資產 thraesk 原始 Z 長 2.75 → 配合 size 90 的縮放係數 90/2.75
-  build(lod) { return glbBuild('thraesk', 32.727); },
-});
-/* ── 發光飛蛾：大型透明翅膀，夜間靠近發光植物 ── */
-regSpecies({
-  id: 'glowmoth', name: '發光飛蛾', en: 'Glow Moth', cat: '昆蟲及微型生物', habitat: '花叢、巨木森林', size: .35, span: .4, loco: 'fly',
-  desc: '擁有大型半透明翅膀的夜行性飛蛾，翅膀邊緣帶有發光紋路，夜間會成群聚集在發光植物與燈籠花周圍。',
-  mv: { cruise: 2, max: 5, min: 0, turn: 4, climb: 2, mass: .01, flap: 6, glide: .5 },
-  pal: { pa: C3(0x3a2a1a), pb: C3(0xc8a870), pc: C3(0xffd8a0), pg: [1, .8, .5], gi: 1.6, ptype: 1, irid: .5, bump: .3, tr: 1.2 },
-  rad: .1, ai: 'insect', pop: { n: 10, group: 3, habitat: 'flowers' },
-  glb: 'moth', // 資產 moth 原始 Z 長 1.37 → 配合 size .35 的縮放係數 .35/1.37
-  build(lod) { return glbBuild('moth', 0.2555); },
-});
-/* ── 絲帶飛鳥 Sylath：修長身體，具有數條透明發光尾帶，擅長靈活轉向 ── */
-regSpecies({
-  id: 'sylath', name: '絲帶飛鳥', en: 'Sylath', cat: '飛行生物', habitat: '浮空岩柱群周圍', size: 1.1, span: .7, loco: 'fly',
-  desc: '身體修長的小型飛行生物，尾部拖著數條透明發光的絲帶，飛行時靈活轉向，常成群結隊穿梭於浮空岩柱之間。',
-  mv: { cruise: 10, max: 24, min: 3, turn: 3.5, climb: 7, mass: .08, flap: 5, glide: .75 },
-  pal: { pa: C3(0x1a4a5a), pb: C3(0x70c8d0), pc: C3(0x40ffe0), pg: [.3, 1, .9], gi: 1.9, ptype: 1, irid: .7, bump: .3, tr: 1 },
-  rad: .35, ai: 'flyer', pop: { n: 6, group: 2, habitat: 'islandsAir' },
-  glb: 'sylath', // 資產 sylath 原始 Z 長 2.45 → 配合 size 1.1 的縮放係數 1.1/2.45
-  build(lod) { return glbBuild('sylath', 0.449); },
-});
-/* ── 遠洋魟魚 Nayra：大型翼鰭及點狀發光紋路 ── */
-regSpecies({
-  id: 'nayra', name: '遠洋魟魚', en: 'Nayra', cat: '遠洋生物', habitat: '外海、遠洋', size: 10, span: 13, loco: 'swim',
-  desc: '大型翼鰭的遠洋魟魚，身體上有點狀發光紋路，緩慢優雅地在開闊海域中滑行，偶爾躍出水面。',
-  mv: { cruise: 5, max: 13, min: 0, turn: .3, climb: 2, mass: 60, swim: 1, ray: 1 },
-  pal: { pa: C3(0x1a2a4a), pb: C3(0x5080b0), pc: C3(0x60d0ff), pg: [.4, .9, 1], gi: 1.4, ptype: 1, irid: .5, bump: .4 },
-  rad: 2, ai: 'school', pop: { n: 5, group: 3, habitat: 'ocean' },
-  glb: 'nayra', // 資產 nayra 原始 Z 長 1.33 → 配合 size 10 的縮放係數 10/1.33
-  build(lod) { return glbBuild('nayra', 7.519); },
-});
-/* ── 雷電海龍 Stormdrake：40～70 m 蛇形身體、多組魚鰭、發光觸鬚 ── */
-regSpecies({
-  id: 'stormdrake', name: '雷電海龍', en: 'Stormdrake', cat: '遠洋生物', habitat: '外海、遠洋', size: 55, loco: 'swim',
-  desc: '蛇形身軀的巨型海洋生物，身體兩側有多組魚鰭，頭部周圍有發光觸鬚，游動時身體呈波浪狀起伏。',
-  mv: { cruise: 10, max: 24, min: 0, turn: .15, climb: 2, mass: 5000, swim: 1 },
-  pal: { pa: C3(0x1a2a3a), pb: C3(0x4a7090), pc: C3(0x60c0ff), pg: [.4, .8, 1], gi: 1.3, ptype: 1, irid: .4, bump: .6 },
-  rad: 7, ai: 'apex', pop: { n: 2, group: 1, habitat: 'ocean', global: 1 }, lod: { d1: 1000, cull: 7000 },
-  glb: 'stormdrake', // 資產 stormdrake 原始 Z 長 2.82 → 配合 size 55 的縮放係數 55/2.82
-  build(lod) { return glbBuild('stormdrake', 19.504); },
-});
-/* ── 海洋獵食者 Tharak：流線型身體、尖銳頭部與利齒，高速追逐魚群 ── */
-regSpecies({
-  id: 'tharak', name: '海洋獵食者', en: 'Tharak', cat: '遠洋生物', habitat: '深海峽谷、外海', size: 6, loco: 'swim',
-  desc: '流線型身體的海洋掠食者，頭部尖銳並布滿利齒，擅長高速追逐魚群，是淺海與深海交界處的頂級獵手之一。',
-  mv: { cruise: 8, max: 20, min: 0, turn: 1.5, climb: 2, mass: 40, swim: 1 },
-  pal: { pa: C3(0x1a3a3a), pb: C3(0x3a6a6a), pc: C3(0x50e0c0), pg: [.3, 1, .8], gi: 1.2, ptype: 1, irid: .3, bump: .5 },
-  rad: 1.2, ai: 'predator', pop: { n: 4, group: 1, habitat: 'reefDeep' },
-  glb: 'tharak', // 資產 tharak 原始 Z 長 1.84 → 配合 size 6 的縮放係數 6/1.84
-  build(lod) { return glbBuild('tharak', 3.261); },
-});
-/* ── 絲帶海馬：長條半透明魚鰭、捲曲尾部、緩慢游動 ── */
-regSpecies({
-  id: 'ribbonfish', name: '絲帶海馬', en: 'Ribbon Seahorse', cat: '淺海生物', habitat: '珊瑚礁、海草床', size: .7, loco: 'swim',
-  desc: '擁有長條半透明魚鰭與捲曲尾部的小型海馬狀生物，緩慢地在珊瑚礁與海草床間漂游，常用尾部捲附在海草上。',
-  mv: { cruise: 1, max: 3, min: 0, turn: 2, climb: 2, mass: .05, swim: 1 },
-  pal: { pa: C3(0x6a2a5a), pb: C3(0xd080b0), pc: C3(0xff80e0), pg: [1, .5, .9], gi: 1.5, ptype: 1, irid: .6, bump: .2, tr: .6 },
-  rad: .18, ai: 'school', pop: { n: 6, group: 4, habitat: 'reef' },
-  glb: 'ribbonfish', // 資產 ribbonfish 原始 Z 長 1.72 → 配合 size .7 的縮放係數 .7/1.72
-  build(lod) { return glbBuild('ribbonfish', 0.407); },
-});
-/* ── 共生魚群 Kelith：數百至數千隻小魚形成球狀、環狀或流線群體 ── */
-regSpecies({
-  id: 'kelith', name: '共生魚群', en: 'Kelith', cat: '遠洋生物', habitat: '外海、遠洋', size: .3, loco: 'swim',
-  desc: '數量龐大的小型共生魚群，經常聚集成球狀、環狀或流線型的群體隊形，一起在遠洋間移動以躲避掠食者。',
-  mv: { cruise: 1.5, max: 5, min: 0, turn: 3, climb: 2, mass: .01, swim: 1 },
-  pal: { pa: C3(0x1a3a5a), pb: C3(0x4a80b0), pc: C3(0x80d0ff), pg: [.5, .8, 1], gi: 1.1, ptype: 1, irid: .3, bump: .2 },
-  rad: .1, ai: 'school', pop: { n: 14, group: 7, habitat: 'ocean' },
-  glb: 'reefstalker', // 資產 reefstalker 原始 Z 長 .95 → 配合 size .3 的縮放係數 .3/.95
-  build(lod) { return glbBuild('reefstalker', 0.3158); },
-});
-/* ── 管水母群 Zherel：長達數十公尺的鏈狀發光共生生物 ── */
-regSpecies({
-  id: 'zherel', name: '管水母群', en: 'Zherel', cat: '深海生物', habitat: '深海', size: 25, loco: 'swim',
-  desc: '由大量個體連結而成的鏈狀共生生物，整體可長達數十公尺，隨海流緩慢漂動，全身散發幽藍色的光芒。',
-  mv: { cruise: 1.5, max: 4, min: 0, turn: .2, climb: 1, mass: 200, swim: 1 },
-  pal: { pa: C3(0x1a2a4a), pb: C3(0x4060a0), pc: C3(0x60a0ff), pg: [.4, .7, 1], gi: 2, ptype: 1, irid: .6, bump: .2, tr: 1 },
-  rad: 2.5, ai: 'drifter', pop: { n: 3, group: 2, habitat: 'reefDeep' },
-  glb: 'zherel', // 資產 zherel 原始 Z 長 2.35 → 配合 size 25 的縮放係數 25/2.35
-  build(lod) { return glbBuild('zherel', 10.638); },
-});
-/* ── 誘光巨蛇：具有多條發光誘餌、巨大嘴部及修長身體 ── */
-regSpecies({
-  id: 'lurserpent', name: '誘光深海蛇', en: 'Lure Serpent', cat: '深海生物', habitat: '深海', size: 14, loco: 'swim',
-  desc: '修長身體的深海掠食者，頭部附近垂掛多條發光誘餌，用以吸引獵物靠近，嘴部可大幅張開吞食獵物。',
-  mv: { cruise: 3, max: 9, min: 0, turn: .6, climb: 2, mass: 300, swim: 1 },
-  pal: { pa: C3(0x1a1a2a), pb: C3(0x3a3a5a), pc: C3(0x80ffe0), pg: [.5, 1, .9], gi: 1.8, ptype: 1, irid: .3, bump: .7 },
-  rad: 2.1, ai: 'predator', pop: { n: 3, group: 1, habitat: 'reefDeep' },
-  glb: 'lurserpent', // 資產 lurserpent 原始 Z 長 3.18 → 配合 size 14 的縮放係數 14/3.18
-  build(lod) { return glbBuild('lurserpent', 4.403); },
-});
-/* ── 翼膜頭足類：章魚般多條觸手及大型半透明膜翼 ── */
-regSpecies({
-  id: 'ceph', name: '翼膜頭足獸', en: 'Finned Cephalopod', cat: '深海生物', habitat: '深海', size: 1.3, loco: 'drift',
-  desc: '擁有章魚般多條觸手與一對大型半透明膜翼的深海生物，靠膜翼擺動與觸手推進，身體表面帶有微弱的幽光斑點。',
-  mv: { cruise: .8, max: 2.2, min: 0, turn: .7, climb: 1, mass: .4, pulse: 1 },
-  pal: { pa: C3(0x2a1a3a), pb: C3(0x6a4a8a), pc: C3(0xc080ff), pg: [.7, .4, 1], gi: 1.3, ptype: 1, irid: .5, bump: .3, tr: .7 },
-  rad: .52, ai: 'drifter', pop: { n: 5, group: 2, habitat: 'reefDeep' },
-  glb: 'ceph', // 資產 ceph 原始 Y 高 1.06（膜翼＋觸手的垂直範圍）→ 配合 size 1.3 的縮放係數 1.3/1.06
-  build(lod) { return glbBuild('ceph', 1.226); },
-});
-/* ── 深淵水母：巨大透明囊體及幽藍色發光觸鬚 ── */
-regSpecies({
-  id: 'abyssjelly', name: '深淵水母', en: 'Abyssal Jelly', cat: '深海生物', habitat: '深海', size: 1.8, loco: 'drift',
-  desc: '擁有巨大透明囊體的深海水母，觸鬚細長並散發幽藍色光芒，隨著深海水流緩慢漂動，是深海中常見的發光生物之一。',
-  mv: { cruise: .4, max: 1.2, min: 0, turn: .5, climb: 1, mass: .6, pulse: .6 },
-  pal: { pa: C3(0x0a1a3a), pb: C3(0x2a4a7a), pc: C3(0x60a0ff), pg: [.4, .7, 1], gi: 1.9, ptype: 1, irid: .5, bump: 0, tr: 2, jelly: 1 },
-  rad: .7, ai: 'drifter', pop: { n: 6, group: 3, habitat: 'reefDeep' },
-  glb: 'abyssjelly', // 資產 abyssjelly 原始 Y 高 1.49（囊體＋觸鬚的垂直範圍）→ 配合 size 1.8 的縮放係數 1.8/1.49
-  build(lod) { return glbBuild('abyssjelly', 1.208); },
+  build(lod) { return jellyBody(lod, 1.1, 10, 2.6, 3); },
 });
 /* ── 人形探索者（玩家） ── */
 regSpecies({

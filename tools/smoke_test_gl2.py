@@ -47,7 +47,7 @@ with sync_playwright() as p:
     except Exception as e:
         logs.append(f'[interact-skip] {e}')
 
-    page.screenshot(path=out_shot)
+    page.screenshot(path=out_shot, timeout=120000)
     browser.close()
 
 print('=== ERRORS (%d) ===' % len(errors))

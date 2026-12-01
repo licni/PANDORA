@@ -160,11 +160,11 @@ const Move = {
 };
 // 依移動方式選控制器與動畫
 const LOCO = {
-  walk: { move: (e, sp, dt) => Move.walk(e, sp, dt), anim: (e, sp, dt) => sp.glb ? Anim.glbPuppet(e, sp, dt) : sp.id === 'human' ? Anim.human(e, sp, dt) : Anim.legged(e, sp, dt) },
-  fly: { move: (e, sp, dt) => Move.fly(e, sp, dt), anim: (e, sp, dt) => sp.glb ? Anim.glbPuppet(e, sp, dt) : Anim.flyer(e, sp, dt) },
-  swim: { move: (e, sp, dt) => Move.swim(e, sp, dt, false), anim: (e, sp, dt) => sp.glb ? Anim.glbPuppet(e, sp, dt) : Anim.swim(e, sp, dt) },
-  swimAir: { move: (e, sp, dt) => Move.swim(e, sp, dt, true), anim: (e, sp, dt) => sp.glb ? Anim.glbPuppet(e, sp, dt) : Anim.swim(e, sp, dt) },
-  drift: { move: (e, sp, dt) => Move.drift(e, sp, dt, false), anim: (e, sp, dt) => sp.glb ? Anim.glbPuppet(e, sp, dt) : Anim.drift(e, sp, dt) },
-  driftAir: { move: (e, sp, dt) => Move.drift(e, sp, dt, true), anim: (e, sp, dt) => sp.glb ? Anim.glbPuppet(e, sp, dt) : Anim.drift(e, sp, dt) },
-  hover: { move: (e, sp, dt) => Move.hover(e, sp, dt), anim: (e, sp, dt) => sp.glb ? Anim.glbPuppet(e, sp, dt) : Anim.hover(e, sp, dt) },
+  walk: { move: (e, sp, dt) => Move.walk(e, sp, dt), anim: (e, sp, dt) => sp.id === 'human' ? Anim.human(e, sp, dt) : Anim.legged(e, sp, dt) },
+  fly: { move: (e, sp, dt) => Move.fly(e, sp, dt), anim: (e, sp, dt) => Anim.flyer(e, sp, dt) },
+  swim: { move: (e, sp, dt) => Move.swim(e, sp, dt, false), anim: (e, sp, dt) => Anim.swim(e, sp, dt) },
+  swimAir: { move: (e, sp, dt) => Move.swim(e, sp, dt, true), anim: (e, sp, dt) => Anim.swim(e, sp, dt) },
+  drift: { move: (e, sp, dt) => Move.drift(e, sp, dt, false), anim: (e, sp, dt) => Anim.drift(e, sp, dt) },
+  driftAir: { move: (e, sp, dt) => Move.drift(e, sp, dt, true), anim: (e, sp, dt) => Anim.drift(e, sp, dt) },
+  hover: { move: (e, sp, dt) => Move.hover(e, sp, dt), anim: (e, sp, dt) => Anim.hover(e, sp, dt) },
 };

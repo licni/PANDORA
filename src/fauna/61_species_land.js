@@ -128,9 +128,32 @@ regSpecies({
   desc: '修長的六足奔跑者，頸部高舉、尾巴平衡。性情溫順，可作為主要地面座騎。頭部兩條感應觸鬚能與騎乘者建立連結。',
   mv: { walk: 2.4, trot: 6, run: 13, sprint: 21, turn: 2.4, accel: 6, hip: 1.62, stride: 1.7 },
   pal: { pa: C3(0x3a4f6e), pb: C3(0x9ab0b8), pc: C3(0x2e8fa8), pg: [.1, .85, 1], gi: 1.6, ptype: 1, irid: .5, bump: 1 },
-  rad: 1.1, eye: [0, .1, .25], mount: [0, 2.2, 0], ai: 'herd', gait: 'hex', pop: { n: 6, group: 6, habitat: 'forestEdge' },
-  glb: 'direhorse', // 資產 direhorse 原始 Z 長 2.03 → 配合 size 4.6 的縮放係數 4.6/2.03
-  build(lod) { return glbBuild('direhorse', 2.266); },
+  rad: 1.1, eye: [0, .1, .25], mount: [0, .55, .15], ai: 'herd', gait: 'hex', pop: { n: 6, group: 6, habitat: 'forestEdge' },
+  build(lod) {
+    const o = {
+      front: [[0, 1.75], [.7, 1.82], [1.35, 1.9], [1.75, 2.35], [2.0, 2.9], [2.2, 3.15], [2.65, 3.05], [2.95, 2.9]],
+      tail: [[0, 1.75], [-.6, 1.72], [-1.2, 1.55], [-1.8, 1.35], [-2.3, 1.1], [-2.7, .9]],
+      legs: [{ z: 1.2, x: .28, hy: 1.62, upper: .78, lower: .8, foot: .22, pole: -1, splay: .08 }, { z: .45, x: .3, hy: 1.58, upper: .75, lower: .78, foot: .22, pole: 1, splay: .1 }, { z: -.35, x: .3, hy: 1.6, upper: .8, lower: .8, foot: .24, pole: 1, splay: .08 }],
+      profF: t => { const neck = sstep(.35, .5, t), head = sstep(.82, .9, t); let w = mix(.42, .13, neck); w = mix(w, .14, head); if (t > .93) w *= 1 - (t - .93) * 10; const h = w * (t < .4 ? 1.25 : 1.05); return [Math.max(w, .02), Math.max(h, .02)]; },
+      profT: t => { const w = .42 * (1 - t) + .03; return [w, w * 1.15]; },
+      shapeF: (t, a) => 1 + .06 * Math.cos(a * 2) * (t < .4 ? 1 : 0),
+      glowF: (t, a) => t < .45 && Math.abs(Math.cos(a)) < .25 ? 1 : 0, glowT: (t, a) => Math.abs(Math.cos(a)) < .2 ? .8 : 0,
+      legR: (t, p) => (t < .1 ? .16 : t < .45 ? .1 - t * .06 : t < .8 ? .065 : .07),
+    };
+    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    // 頭部：觸鬚與耳鰭、眼睛
+    const head = R.fr[R.fr.length - 1];
+    cb.rigid(head, g => {
+      for (const sd of [-1, 1]) {
+        g.tube([[sd * .06, 3.2, 2.35], [sd * .15, 3.35, 2.1], [sd * .2, 3.25, 1.8], [sd * .12, 2.95, 1.55]], [.025, .02, .015, .01], 5, { col: () => [.3, 0, 0, 1], aux: (t) => [14, t > .6 ? 1 : .3, 0, 0] });
+        g.blob(1, q => ({ p: [sd * .11 + q[0] * .035, 3.12 + q[1] * .035, 2.62 + q[2] * .035], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
+        g.sheet(4, 3, (u, v) => ({ p: [sd * (.07 + v * .18), 3.2 + u * .15 + v * .08, 2.4 - u * .3], col: [0, 0, 0, 1], aux: [14, .5, v, u] }));
+      }
+    });
+    // 背上的短鬃脊
+    R.fr.slice(1, 4).forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos; g.sheet(3, 2, (u, v) => ({ p: [0, p[1] + .25 + v * .22 * (1 - u * .5), p[2] - .3 + u * .6], col: [0, 0, 0, 1], aux: [14, .6, u, v] })); }));
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
 });
 /* ── 六足草食獸 Tharel：低重心、背部發光骨板、成群遷徙 ── */
 regSpecies({
@@ -138,9 +161,26 @@ regSpecies({
   desc: '群居的六足草食獸，背上一排會發光的骨板用來溝通與警示。成群移動，在水邊飲水，遇到掠食者會一起奔逃。',
   mv: { walk: 1.8, trot: 4.5, run: 9, sprint: 13, turn: 1.6, accel: 4, hip: 1.25, stride: 1.4 },
   pal: { pa: C3(0x5a5466), pb: C3(0xa89a8c), pc: C3(0xb06ad8), pg: [.75, .35, 1], gi: 2.2, ptype: 2, irid: .2, bump: 1.4 },
-  rad: 1.4, eye: [0, .2, .2], mount: [0, 1.84, 0], ai: 'herd', gait: 'hex', pop: { n: 14, group: 7, habitat: 'meadow' },
-  glb: 'tharel', // 資產 tharel 原始 Z 長 2.05 → 配合 size 5.2 的縮放係數 5.2/2.05
-  build(lod) { return glbBuild('tharel', 2.537); },
+  rad: 1.4, eye: [0, .2, .2], mount: [0, .75, -.1], ai: 'herd', gait: 'hex', pop: { n: 14, group: 7, habitat: 'meadow' },
+  build(lod) {
+    const o = {
+      front: [[0, 1.5], [.8, 1.6], [1.6, 1.55], [2.1, 1.35], [2.5, 1.15], [2.85, .95], [3.1, .85]],
+      tail: [[0, 1.5], [-.7, 1.4], [-1.3, 1.15], [-1.8, .9], [-2.2, .7]],
+      legs: [{ z: 1.6, x: .45, hy: 1.2, upper: .62, lower: .62, foot: .25, pole: -1, splay: .2 }, { z: .7, x: .5, hy: 1.2, upper: .6, lower: .62, foot: .25, pole: 1, splay: .22 }, { z: -.25, x: .48, hy: 1.25, upper: .64, lower: .64, foot: .26, pole: 1, splay: .2 }],
+      profF: t => { let w = t < .55 ? .62 + .1 * Math.sin(t / .55 * Math.PI) : mix(.4, .18, sstep(.55, .85, t)); if (t > .9) w *= 1 - (t - .9) * 8; return [Math.max(w, .03), Math.max(w * .9, .03)]; },
+      profT: t => { const w = .58 * (1 - t) + .04; return [w, w]; },
+      shapeF: (t, a) => 1 + .08 * Math.max(0, Math.cos(a)) * (t < .55 ? 1 : 0),
+      glowF: (t, a) => 0, legR: (t) => (t < .1 ? .2 : t < .45 ? .14 : t < .8 ? .09 : .1),
+    };
+    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    // 背部骨板（發光）
+    const plates = [...R.tl.slice(1, 3).reverse(), 'pelvis', ...R.fr.slice(1, 4)];
+    plates.forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos, h = .35 + .25 * Math.sin((i + .5) / plates.length * Math.PI);
+      for (const sd of [-1, 1]) g.sheet(4, 3, (u, v) => ({ p: [sd * (.06 + v * .12), p[1] + .5 + v * h, p[2] - .25 + u * .5 - v * .15], col: [.0, 0, 0, 1], aux: [14, .5 + .5 * v, u, v] })); }));
+    const head = R.fr[R.fr.length - 1];
+    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .16 + q[0] * .045, 1.05 + q[1] * .045, 2.75 + q[2] * .045], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); g.tube([[sd * .12, 1.15, 2.6], [sd * .3, 1.35, 2.4], [sd * .38, 1.5, 2.1]], [.05, .04, .02], 5, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] }); } });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
 });
 /* ── 森林獵獸 Sarnex：修長六足、可彎曲長尾、背脊刺、利爪，擅長伏擊 ── */
 regSpecies({
@@ -148,9 +188,22 @@ regSpecies({
   desc: '六足的森林掠食者，身體修長柔韌，擅長潛伏後短距離爆發衝刺。會巡邏領地、追捕草食獸，飽食後休息一段時間。',
   mv: { walk: 2, trot: 5, run: 14, sprint: 24, turn: 3.2, accel: 9, hip: 1.25, stride: 1.6 },
   pal: { pa: C3(0x3c2f4a), pb: C3(0x8a7a8c), pc: C3(0x9a4ad8), pg: [.7, .3, 1], gi: 1.4, ptype: 3, irid: .4, bump: 1.2 },
-  rad: 1.0, eye: [0, .1, .2], mount: [0, .65, 0], ai: 'predator', gait: 'hex', pop: { n: 4, group: 1, habitat: 'forest' },
-  glb: 'sarnex', // 資產 sarnex 原始 Z 長 3.13 → 配合 size 4.2 的縮放係數 4.2/3.13
-  build(lod) { return glbBuild('sarnex', 1.342); },
+  rad: 1.0, eye: [0, .1, .2], mount: [0, .5, 0], ai: 'predator', gait: 'hex', pop: { n: 4, group: 1, habitat: 'forest' },
+  build(lod) {
+    const o = {
+      front: [[0, 1.3], [.6, 1.35], [1.2, 1.3], [1.6, 1.38], [1.95, 1.4], [2.35, 1.3]],
+      tail: [[0, 1.3], [-.6, 1.28], [-1.2, 1.2], [-1.8, 1.15], [-2.4, 1.2], [-3.0, 1.35], [-3.5, 1.5]],
+      legs: [{ z: 1.15, x: .3, hy: 1.12, upper: .62, lower: .62, foot: .3, pole: -1, splay: .2 }, { z: .45, x: .32, hy: 1.12, upper: .6, lower: .6, foot: .28, pole: 1, splay: .25 }, { z: -.3, x: .3, hy: 1.16, upper: .66, lower: .64, foot: .3, pole: 1, splay: .22 }],
+      profF: t => { let w = t < .6 ? .34 + .06 * Math.sin(t / .6 * Math.PI) : mix(.24, .16, sstep(.6, .8, t)); if (t > .85) w *= 1 - (t - .85) * 6; return [Math.max(w, .02), Math.max(w * 1.05, .02)]; },
+      profT: t => { const w = .3 * (1 - t) + .025; return [w, w]; },
+      glowT: (t, a) => (Math.cos(a) > .85 && (t * 10 % 1) < .4) ? 1 : 0, legR: (t) => (t < .1 ? .14 : t < .45 ? .1 : t < .8 ? .06 : .07),
+    };
+    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    const spines = [...R.fr.slice(0, 4)]; spines.forEach((b, i) => cb.rigid(b, g => { const p = R.rig.b[R.rig.i(b)].pos; for (let k = 0; k < 3; k++) g.tube([[0, p[1] + .25, p[2] - .2 + k * .2], [0, p[1] + .55 - k * .05, p[2] - .35 + k * .2]], [.04, .005], 4, { col: () => [0, 0, 0, 1], aux: () => [13, .3, 0, 0] }); }));
+    const head = R.fr[R.fr.length - 1];
+    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .14 + q[0] * .04, 1.5 + q[1] * .03, 2.3 + q[2] * .04], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); for (let k = 0; k < 4; k++) g.tube([[sd * .1, 1.25, 2.55 - k * .07], [sd * .1, 1.15, 2.57 - k * .07]], [.012, .002], 3, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] }); g.tube([[sd * .1, 1.55, 2.0], [sd * .3, 1.75, 1.6], [sd * .35, 1.7, 1.2]], [.03, .02, .004], 4, { col: () => [0, 0, 0, 1], aux: () => [13, .5, 0, 0] }); } });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
 });
 /* ── 晶背蟹：八足、兩螯、甲殼上長出會折射光的水晶 ── */
 regSpecies({
@@ -182,126 +235,17 @@ regSpecies({
   mv: { walk: .7, trot: 1.6, run: 3, sprint: 4, turn: 2.6, accel: 5, hip: .3, stride: .4, amphib: 1, swim: 2.5 },
   pal: { pa: C3(0x3d7a7a), pb: C3(0xd0c890), pc: C3(0xff7ad8), pg: [.2, .9, 1], gi: 1.4, ptype: 2, irid: .7, bump: .8 },
   rad: .5, eye: [0, .1, .1], ai: 'amphib', gait: 'quad', pop: { n: 10, group: 3, habitat: 'shore' },
-  glb: 'amphi', // 資產 amphi 原始 Z 長 2.14 → 配合 size 1.4 的縮放係數 1.4/2.14
-  build(lod) { return glbBuild('amphi', 0.654); },
-});
-/* ── 長頸森林巨獸 Veyrath：修長頸部、厚重身體、發光背鰭，以樹冠葉片為食 ── */
-regSpecies({
-  id: 'veyrath', name: '長頸森林巨獸', en: 'Veyrath', cat: '地面草食生物', habitat: '巨木森林', size: 14, loco: 'walk',
-  desc: '修長頸部的六足巨型草食獸，伸長頸部取食樹冠高處的葉片。背上有一列發光鰭，行走時身體具有明顯重量感。',
-  mv: { walk: 1.2, trot: 3, run: 6, sprint: 8, turn: 1, accel: 3, hip: 3.5, stride: 1.8 },
-  pal: { pa: C3(0x3a5a3e), pb: C3(0xa8b89a), pc: C3(0x6ad8a0), pg: [.4, .9, .6], gi: 1.6, ptype: 1, irid: .2, bump: 1.2 },
-  rad: 3.5, ai: 'herd', pop: { n: 6, group: 4, habitat: 'forest' },
-  glb: 'veyrath', // 資產 veyrath 原始 Z 長 2.48 → 配合 size 14 的縮放係數 14/2.48
-  build(lod) { return glbBuild('veyrath', 5.645); },
-});
-/* ── 重甲犀獸 Korun：多層甲殼、巨大犄角、粗壯四肢，行走緩慢且有重量感 ── */
-regSpecies({
-  id: 'korun', name: '重甲犀獸', en: 'Korun', cat: '地面草食生物', habitat: '林緣草地', size: 5.5, loco: 'walk',
-  desc: '四足的重裝甲草食獸，背上多層甲殼與一對巨大犄角。行走緩慢沉重，受威脅時會低頭以角衝撞。',
-  mv: { walk: .9, trot: 2, run: 3.5, sprint: 4.5, turn: .8, accel: 2.5, hip: 1.4, stride: .9 },
-  pal: { pa: C3(0x5a5248), pb: C3(0x9a9086), pc: C3(0x8ab8d0), pg: [.5, .8, 1], gi: 1.2, ptype: 2, irid: .15, bump: 1.8 },
-  rad: 1.7, ai: 'herd', pop: { n: 5, group: 2, habitat: 'forestEdge' },
-  glb: 'korun', // 資產 korun 原始 Z 長 1.91 → 配合 size 5.5 的縮放係數 5.5/1.91
-  build(lod) { return glbBuild('korun', 2.880); },
-});
-/* ── 發光角鹿 Neravi：分枝狀發光長角、修長腿部，成群奔跑及跳躍 ── */
-regSpecies({
-  id: 'neravi', name: '發光角鹿', en: 'Neravi', cat: '地面草食生物', habitat: '林緣草地、草原', size: 2.2, loco: 'walk',
-  desc: '修長腿部的四足草食獸，頭上有一對會發光的分枝長角。成群在草原奔跑跳躍，受驚時整群一起逃散。',
-  mv: { walk: 2, trot: 5, run: 11, sprint: 16, turn: 3, accel: 8, hip: .6, stride: .8 },
-  pal: { pa: C3(0x6a5038), pb: C3(0xc8b090), pc: C3(0xffd060), pg: [1, .8, .3], gi: 2, ptype: 2, irid: .2, bump: .8 },
-  rad: .55, ai: 'herd', pop: { n: 10, group: 5, habitat: 'meadow' },
-  glb: 'neravi', // 資產 neravi 原始 Z 長 1.44 → 配合 size 2.2 的縮放係數 2.2/1.44
-  build(lod) { return glbBuild('neravi', 1.528); },
-});
-/* ── 掘地獸 Urrik：小型甲背生物、敏感觸鬚及強壯前爪，於地面挖掘 ── */
-regSpecies({
-  id: 'urrik', name: '掘地獸', en: 'Urrik', cat: '地面草食生物', habitat: '林緣草地、草原', size: .6, loco: 'walk',
-  desc: '小型的甲背挖掘生物，四肢粗短，前爪強壯適合挖土覓食，頭部有敏感的觸鬚。受驚時迅速鑽入地洞。',
-  mv: { walk: .5, trot: 1.1, run: 2, sprint: 2.8, turn: 4, accel: 6, hip: .15, stride: .2 },
-  pal: { pa: C3(0x5a4a38), pb: C3(0xa89878), pc: C3(0xd0a860), pg: [.9, .7, .3], gi: 1, ptype: 2, irid: .1, bump: 1.4 },
-  rad: .18, ai: 'critter', pop: { n: 12, group: 2, habitat: 'forestEdge' },
-  glb: 'urrik', // 資產 urrik 原始 Z 長 1.57 → 配合 size .6 的縮放係數 .6/1.57
-  build(lod) { return glbBuild('urrik', 0.382); },
-});
-/* ── 巨型森林泰坦：極巨型草食巨獸，行走時具有明顯重量感 ── */
-regSpecies({
-  id: 'titan', name: '巨型森林泰坦', en: 'Forest Titan', cat: '地面草食生物', habitat: '巨木森林', size: 30, loco: 'walk',
-  desc: '森林中最巨大的草食生物，六足厚重，每一步都讓地面震動。性情溫和，整片森林的植被生態都圍繞牠運作。',
-  mv: { walk: .8, trot: 1.8, run: 3.5, sprint: 4.5, turn: .4, accel: 1.5, hip: 7, stride: 3.2 },
-  pal: { pa: C3(0x3a4a30), pb: C3(0x8a9870), pc: C3(0x50a070), pg: [.3, .9, .4], gi: 1.1, ptype: 1, irid: .1, bump: 2 },
-  rad: 9, ai: 'herd', pop: { n: 2, group: 1, habitat: 'forest' }, lod: { d1: 900, cull: 4000 },
-  glb: 'titan', // 資產 titan 原始 Z 長 2.83 → 配合 size 30 的縮放係數 30/2.83
-  build(lod) { return glbBuild('titan', 10.601); },
-});
-/* ── 脊帆奔跑獸 Sailback：背部橙紅色半透明扇形構造，擅長高速奔跑 ── */
-regSpecies({
-  id: 'sailback', name: '脊帆奔跑獸', en: 'Sailback Runner', cat: '地面草食生物', habitat: '林緣草地、草原', size: 3.2, loco: 'walk',
-  desc: '背上有一片橙紅色半透明扇形帆狀構造的四足草食獸，擅長高速奔跑，帆面在陽光下會透光發亮。',
-  mv: { walk: 2.2, trot: 6, run: 14, sprint: 20, turn: 2.8, accel: 9, hip: .85, stride: 1.1 },
-  pal: { pa: C3(0x8a4a30), pb: C3(0xd8b090), pc: C3(0xff7a40), pg: [1, .4, .2], gi: 1.6, ptype: 2, irid: .3, bump: 1 },
-  rad: .8, ai: 'herd', pop: { n: 8, group: 4, habitat: 'meadow' },
-  glb: 'sailback', // 資產 sailback 原始 Z 長 1.54 → 配合 size 3.2 的縮放係數 3.2/1.54
-  build(lod) { return glbBuild('sailback', 2.078); },
-});
-/* ── 樹冠攀爬獸 Crawler：多足結構，能攀爬樹幹及在樹冠間跳躍 ── */
-regSpecies({
-  id: 'crawler', name: '樹冠攀爬獸', en: 'Canopy Crawler', cat: '地面草食生物', habitat: '巨木森林', size: 1.8, loco: 'walk',
-  desc: '六足的樹冠生物，擅長攀爬粗大樹幹並在樹冠間跳躍移動，性情機警，在地面與低矮樹冠之間覓食。',
-  mv: { walk: 1.3, trot: 3, run: 6, sprint: 9, turn: 3.5, accel: 7, hip: .45, stride: .55 },
-  pal: { pa: C3(0x3a5a3a), pb: C3(0x8ab890), pc: C3(0xc8ff80), pg: [.5, 1, .3], gi: 1.3, ptype: 3, irid: .4, bump: 1 },
-  rad: .55, ai: 'critter', pop: { n: 8, group: 2, habitat: 'forest' },
-  glb: 'crawler', // 資產 crawler 原始 Z 長 1.56 → 配合 size 1.8 的縮放係數 1.8/1.56
-  build(lod) { return glbBuild('crawler', 1.154); },
-});
-/* ── 多足森林獵蟲：細長多節肢體、感應觸鬚、鮮豔警戒色 ── */
-regSpecies({
-  id: 'forestbug', name: '多足森林獵蟲', en: 'Forest Hunter Bug', cat: '昆蟲及微型生物', habitat: '巨木森林', size: .45, loco: 'walk',
-  desc: '細長多節肢體的六足小型獵食昆蟲，體表有鮮豔的警戒色，靠敏感的觸鬚偵測獵物與威脅。',
-  mv: { walk: .9, trot: 2, run: 4, sprint: 6, turn: 5, accel: 9, hip: .1, stride: .14 },
-  pal: { pa: C3(0x4a1a2a), pb: C3(0xd8a020), pc: C3(0xff3a30), pg: [1, .2, .1], gi: 1.4, ptype: 2, irid: .3, bump: 1.2 },
-  rad: .14, ai: 'insect', pop: { n: 10, group: 3, habitat: 'forest' },
-  glb: 'beetle', // 資產 beetle 原始 Z 長 1.19 → 配合 size .45 的縮放係數 .45/1.19
-  build(lod) { return glbBuild('beetle', 0.378); },
-});
-/* ── 礁岩巨獸 Reefstrider：六足、多層甲殼，可在海床步行 ── */
-regSpecies({
-  id: 'reefstrider', name: '礁岩巨獸', en: 'Reefstrider', cat: '淺海生物', habitat: '珊瑚礁、淺海海床', size: 16, loco: 'walk',
-  desc: '六足的大型甲殼生物，披覆多層岩化甲殼，緩慢在海床與礁岩間步行覓食，可在陸地淺灘與水下皆活動。',
-  mv: { walk: 1, trot: 2.2, run: 3.8, sprint: 5, turn: .7, accel: 2, hip: 3.8, stride: 1.9, amphib: 1 },
-  pal: { pa: C3(0x3a4a48), pb: C3(0x8a9a90), pc: C3(0x50d0a0), pg: [.3, 1, .7], gi: 1.3, ptype: 2, irid: .4, bump: 1.8 },
-  rad: 4, ai: 'critter', pop: { n: 3, group: 1, habitat: 'reef' },
-  glb: 'reefstrider', // 資產 reefstrider 原始 Z 長 1.50 → 配合 size 16 的縮放係數 16/1.50
-  build(lod) { return glbBuild('reefstrider', 10.667); },
-});
-/* ── 珊瑚巨龜 Coralbastion：背部長滿珊瑚及共生植物，形成移動生態圈 ── */
-regSpecies({
-  id: 'coralbastion', name: '珊瑚巨龜', en: 'Coralbastion', cat: '遠洋生物', habitat: '外海、珊瑚礁外緣', size: 48, loco: 'walk',
-  desc: '背上長滿珊瑚與共生植物的巨型生物，本身就是一座移動的小型生態圈，緩慢在海床行走，偶爾上岸曬太陽。',
-  mv: { walk: .6, trot: 1.2, run: 2, sprint: 2.6, turn: .3, accel: 1, hip: 9, stride: 3.4, amphib: 1 },
-  pal: { pa: C3(0x3a5048), pb: C3(0xd89a7a), pc: C3(0xff8a60), pg: [1, .5, .3], gi: 1.2, ptype: 2, irid: .3, bump: 2 },
-  rad: 12, ai: 'herd', pop: { n: 2, group: 1, habitat: 'ocean' }, lod: { d1: 1200, cull: 6000 },
-  glb: 'coralbastion', // 資產 coralbastion 原始 Z 長 1.55 → 配合 size 48 的縮放係數 48/1.55
-  build(lod) { return glbBuild('coralbastion', 30.968); },
-});
-/* ── 水晶背甲蟹：八足、兩螯，甲殼上長有水晶狀突起 ── */
-regSpecies({
-  id: 'crystalcrab2', name: '水晶背甲蟹（大型）', en: 'Crystalback Reef Crab', cat: '淺海生物', habitat: '海岸沙灘、潮間帶、礁岩', size: .9, loco: 'walk',
-  desc: '甲殼上帶有虹彩水晶狀突起的蟹類，比晶背蟹稍大，在沙灘與礁岩間覓食碎屑，受驚時橫向急逃。',
-  mv: { walk: .6, trot: 1.4, run: 2.6, sprint: 3.4, turn: 3, accel: 6, hip: .32, stride: .35, amphib: 1 },
-  pal: { pa: C3(0x6a4a9a), pb: C3(0xb8c8ff), pc: C3(0x8ad0ff), pg: [.5, .8, 1], gi: 1.8, ptype: 2, irid: .8, bump: 1 },
-  rad: .45, ai: 'critter', pop: { n: 10, group: 3, habitat: 'beach' },
-  glb: 'crystalcrab', // 資產 crystalcrab 原始 Z 長 1.26 → 配合 size .9 的縮放係數 .9/1.26
-  build(lod) { return glbBuild('crystalcrab', 0.714); },
-});
-/* ── 三足熱泉獸 Ventcrab：深海熱泉附近活動的甲殼生物 ── */
-regSpecies({
-  id: 'ventcrab', name: '熱泉甲殼獸', en: 'Ventcrab', cat: '深海生物', habitat: '深海熱泉', size: 1.3, loco: 'walk',
-  desc: '八足的深海甲殼生物，常在熱泉管狀群落附近活動，靠熱泉周圍的化學合成生物為食，甲殼帶有暗紅色澤。',
-  mv: { walk: .5, trot: 1.2, run: 2.2, sprint: 3, turn: 2.5, accel: 5, hip: .45, stride: .5, amphib: 1 },
-  pal: { pa: C3(0x5a1a1a), pb: C3(0x9a4a30), pc: C3(0xff6a30), pg: [1, .3, .1], gi: 1.6, ptype: 2, irid: .2, bump: 1.6 },
-  rad: .45, ai: 'critter', pop: { n: 6, group: 2, habitat: 'reefDeep' },
-  glb: 'ventcrab', // 資產 ventcrab 原始 Z 長 1.25 → 配合 size 1.3 的縮放係數 1.3/1.25
-  build(lod) { return glbBuild('ventcrab', 1.040); },
+  build(lod) {
+    const o = {
+      front: [[0, .32], [.25, .34], [.45, .33], [.6, .32], [.72, .28]], tail: [[0, .32], [-.25, .3], [-.5, .27], [-.75, .24], [-1.0, .22]],
+      legs: [{ z: .38, x: .14, hy: .27, upper: .15, lower: .15, foot: .09, pole: -1, splay: .14 }, { z: -.05, x: .14, hy: .27, upper: .16, lower: .15, foot: .1, pole: 1, splay: .14 }],
+      profF: t => { let w = t < .6 ? .14 + .03 * Math.sin(t / .6 * Math.PI) : mix(.13, .1, t); if (t > .9) w *= 1 - (t - .9) * 7; return [Math.max(w * 1.15, .01), Math.max(w * .8, .01)]; },
+      profT: t => { const w = .12 * (1 - t) + .01; return [w * .6, w * 1.4]; }, glowT: (t, a) => Math.abs(Math.cos(a)) > .9 ? 1 : 0,
+      legR: t => t < .2 ? .045 : .03,
+    };
+    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    const head = R.fr[R.fr.length - 1];
+    cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .09 + q[0] * .035, .4 + q[1] * .035, .62 + q[2] * .035], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); for (let k = 0; k < 3; k++) g.sheet(3, 2, (u, v) => ({ p: [sd * (.12 + u * .16), .36 + k * .05 + u * .06, .5 - k * .03 - u * .05 + v * .05], col: [0, 0, 0, 1], aux: [14, .8, u, v] })); } });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
 });
