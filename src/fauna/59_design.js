@@ -12,7 +12,7 @@ const GLOWC = { lumen: [.72, .95, 1], nerve: [.32, .83, 1], pulse: [.93, .24, 1]
 function dpal(d, v, g, o = {}) {
   const P = { d: HEXC(d), v: HEXC(v), g: HEXC(g), k: HEXC(o.k || 0x8a7a66), nf: o.nf || 3, bands: o.bands || 0, bandK: o.bandK === undefined ? .45 : o.bandK, acc: o.acc === undefined ? .25 : o.acc };
   P.glow = kind => lerp3(GLOWC[kind] || GLOWC.lumen, P.g, kind === 'lumen' ? .62 : .35).map(x => Math.min(1, x));
-  P.mem = lerp3(scl(P.d, .8), P.g, .18);   // 翼膜底色
+  P.mem = lerp3(scl(P.d, .55), P.g, .07);   // 翼膜底色（深，發光細節交給著色器的點列與人字紋）
   return P;
 }
 // 體色：背深腹淺＋斑駁＋背側橫紋＋稀疏強調色；col.a＝環境遮蔽（腹側、下方較暗）

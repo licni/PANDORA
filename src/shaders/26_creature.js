@@ -26,6 +26,8 @@ fn vert(a: VIn) -> VOut {
   var lp: vec3f = a.pos;
   // 水母傘緣收縮：aux.z 越大越靠傘緣
   if (d.pm.w > 0.5 && a.aux.x > 10.5 && a.aux.x < 11.5) { let k: f32 = 1.0 - a.cj.x * 0.28 * a.aux.z; lp = vec3f(lp.x * k, lp.y + a.cj.x * 0.15 * a.aux.z, lp.z * k); }
+  // 傘面上的發光輻管：依高度推算在傘上的位置，跟著傘一起收縮
+  if (d.pm.w > 0.5 && a.aux.x > 15.5 && a.aux.x < 16.5 && a.pos.y > -0.12) { let rz: f32 = clamp((0.65 - a.pos.y) * 1.1, 0.0, 1.0); let k2: f32 = 1.0 - a.cj.x * 0.28 * rz; lp = vec3f(lp.x * k2, lp.y + a.cj.x * 0.15 * rz, lp.z * k2); }
   let p4: vec4f = vec4f(lp, 1.0); let n4: vec4f = vec4f(a.nrm, 0.0);
   var wp: vec3f = bApply(row, a.jnt.x, p4) * a.wgt.x; var wn: vec3f = bApply(row, a.jnt.x, n4) * a.wgt.x;
   if (a.wgt.y > 0.001) { wp = wp + bApply(row, a.jnt.y, p4) * a.wgt.y; wn = wn + bApply(row, a.jnt.y, n4) * a.wgt.y; }
@@ -54,15 +56,16 @@ fn frag(v: VOut) -> vec4f {
     let edge: f32 = sstep(0.42, 0.5, abs(fract(v.uv.x * 8.0) - 0.5)); alb = alb * (1.0 - edge * 0.45);
   } else if (m == 11.0 || m == 14.0) {
     // 翼膜／鰭：翅脈、半透明、邊緣顏色漸層、虹彩
-    let veinA: f32 = sstep(0.06, 0.0, abs(fract(v.uv.x * select(9.0, 14.0, m == 14.0) + v.uv.y * 0.6) - 0.5) - 0.42);
-    let veinB: f32 = sstep(0.04, 0.0, abs(fract(v.uv.y * 5.0 + nz(v.uv * 6.0).r * 0.5) - 0.5) - 0.45) * 0.5;
+    // 翅脈：fract 接近 0／1 的細線（abs(fract-0.5) 接近 0.5）
+    let veinA: f32 = sstep(0.0, 0.04, abs(fract(v.uv.x * select(9.0, 14.0, m == 14.0) + v.uv.y * 0.6) - 0.5) - 0.455);
+    let veinB: f32 = sstep(0.0, 0.03, abs(fract(v.uv.y * 5.0 + nz(v.uv * 6.0).r * 0.5) - 0.5) - 0.465) * 0.35;
     let veins: f32 = max(veinA, veinB);
     alb = mix(d.pc.rgb, d.pc.rgb * 0.35 + pa * 0.3, veins);
     alb = mix(alb, d.pb.rgb, sstep(0.55, 1.0, v.uv.y) * 0.45);
     let ir: f32 = pow(1.0 - abs(dot(N, V)), 2.0) * d.pb.w;
     alb = alb + vec3f(0.25, 0.05, 0.35) * ir + vec3f(0.0, 0.25, 0.3) * ir * sin(v.uv.x * 20.0);
     tr = d.pc.w; trC = d.pc.rgb * 1.8; rough = 0.45;
-    em = d.pg.rgb * d.pg.w * veins * v.aux.y * glowK * pulse * 0.8;
+    em = d.pg.rgb * d.pg.w * (veins * 0.8 + select(0.06, 0.35, m == 14.0)) * v.aux.y * glowK * pulse;
   } else if (m == 12.0) {
     alb = vec3f(0.02, 0.025, 0.03); rough = 0.05; f0 = 0.1;
     em = d.pg.rgb * d.pg.w * 0.35 * sstep(0.3, 0.9, -dot(N, normalize(v.wp - g.cam.xyz))) * glowK;
@@ -89,18 +92,18 @@ fn frag(v: VOut) -> vec4f {
   } else if (m == 17.0) {
     // 烘焙翼膜：翅肋、細脈、後緣、點列與人字紋（顏色來自頂點色與物種發光色）
     let u17: vec2f = v.uv;
-    let rib: f32 = sstep(0.07, 0.0, abs(fract(u17.x * 7.0 + u17.y * 0.8) - 0.5) - 0.43);
-    let fine: f32 = sstep(0.05, 0.0, abs(fract(u17.y * 6.0 + nz(u17 * 5.0 + vec2f(seed, 0.0)).r * 0.6) - 0.5) - 0.46) * 0.6;
+    let rib: f32 = sstep(0.0, 0.05, abs(fract(u17.x * 7.0 + u17.y * 0.8) - 0.5) - 0.44);
+    let fine: f32 = sstep(0.0, 0.03, abs(fract(u17.y * 6.0 + nz(u17 * 5.0 + vec2f(seed, 0.0)).r * 0.6) - 0.5) - 0.47) * 0.6;
     let edge: f32 = sstep(0.8, 1.0, u17.y);
     let gp: vec2f = u17 * vec2f(26.0, 8.0); let gc: vec2f = fract(gp) - 0.5; let gh: f32 = hash12(floor(gp));
-    let dots: f32 = sstep(0.24, 0.1, length(gc * vec2f(1.0, 1.6))) * step(0.42, gh) * sstep(0.12, 0.3, u17.y) * sstep(0.95, 0.75, u17.y);
+    let dots: f32 = sstep(0.2, 0.08, length(gc * vec2f(1.0, 1.6))) * step(0.78, gh) * sstep(0.12, 0.3, u17.y) * sstep(0.95, 0.75, u17.y);
     let chv: f32 = sstep(0.06, 0.015, abs(fract(u17.x * 5.0 - abs(u17.y - 0.55) * 1.6) - 0.5)) * sstep(0.2, 0.45, u17.y) * sstep(0.92, 0.7, u17.y);
     alb = mix(v.col.rgb, v.col.rgb * 0.4, max(rib * 0.75, fine * 0.5));
-    alb = mix(alb, d.pb.rgb * 0.55 + v.col.rgb * 0.45, edge * 0.55);
-    let ir17: f32 = pow(1.0 - abs(dot(N, V)), 2.0) * d.pb.w;
+    alb = mix(alb, d.pg.rgb * 0.3 + v.col.rgb * 0.7, edge * 0.5);
+    let ir17: f32 = pow(1.0 - abs(dot(N, V)), 2.0) * d.pb.w * 0.5;
     alb = alb + vec3f(0.2, 0.05, 0.3) * ir17 + vec3f(0.0, 0.2, 0.25) * ir17 * sin(u17.x * 20.0);
     tr = d.pc.w; trC = v.col.rgb * 1.6 + d.pg.rgb * 0.15; rough = 0.45;
-    em = d.pg.rgb * d.pg.w * (dots * 1.1 + chv * 0.4 + edge * 0.22 + rib * 0.08) * v.aux.y * glowK * pulse;
+    em = d.pg.rgb * d.pg.w * (dots * 0.9 + chv * 0.22 + edge * 0.12 + rib * 0.04) * v.aux.y * glowK * pulse;
   } else {
     // 皮膚：側線發光點與花紋發光
     let lat: f32 = sstep(0.06, 0.0, abs(v.uv.y - 0.25) - 0.02) + sstep(0.06, 0.0, abs(v.uv.y - 0.75) - 0.02);
@@ -117,7 +120,8 @@ fn frag(v: VOut) -> vec4f {
     em = em + d.pg.rgb * d.pg.w * frk * glowK * (0.5 + 0.5 * sin(t * 1.3 + fh * 30.0)) * 0.9;
   }
   // 輪廓微光：暮光與夜晚時生物的邊緣帶一圈自身發光色，剪影更清楚
-  let rimK: f32 = pow(1.0 - abs(dot(N, V)), 4.0);
+  // 薄片（翼膜、鰭、傘）不加：斜看時整片都會被當成輪廓而發亮
+  let rimK: f32 = pow(1.0 - abs(dot(N, V)), 4.0) * select(1.0, 0.0, m == 11.0 || m == 14.0 || m == 17.0);
   em = em + d.pg.rgb * d.pg.w * rimK * glowK * 0.16;
   var s: Surf = mkSurf(alb, N); s.rough = rough; s.f0 = f0; s.tr = tr; s.trC = trC; s.em = em; s.ao = v.col.a;
   s.sh = shadowAt(v.wp, N);

@@ -17,7 +17,7 @@ fn frag(v: VOut) -> vec4f {
   let streak: f32 = sstep(0.62, 0.8, nz(vec2f(lp.x * 0.05 + lp.z * 0.05, lp.y * 0.012)).g);
   c = mix(c, vec3f(0.07, 0.12, 0.06), under * streak * 0.7);
   let vein: f32 = sstep(0.86, 0.9, nz(vec2f(lp.x + lp.z, lp.y * 0.6) * 0.09).b) * under;
-  var em: vec3f = vec3f(0.25, 0.55, 1.0) * vein * (0.15 + g.sunC.w * 1.6);
+  var em: vec3f = vec3f(0.25, 0.55, 1.0) * vein * (0.15 + g.sunC.w * 0.8);
   // 洞穴岩體內部：水晶的冷光由點光源提供，這裡加一點潮濕的反光
   var s: Surf = mkSurf(c, tm.n); s.rough = tm.r; s.em = em + tm.em * top;
   s.ao = v.ao * (0.8 + 0.2 * sat(N0.y + 0.5));

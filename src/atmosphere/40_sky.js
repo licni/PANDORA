@@ -85,7 +85,7 @@ const Sky = {
     const Ls = .18 * ((this.sunC[0] * .2 + this.sunC[1] * .7 + this.sunC[2] * .1) * Math.max(s[1], 0) / Math.PI + (this.amb[0] * .2 + this.amb[1] * .7 + this.amb[2] * .1) * 1.1) + .0006;
     // 夜晚不完全補償：保留夜色，讓發光植物與生物成為主角
     // 暮光也略壓暗：天空保有色彩、不被高曝光沖成白色，地面交給發光植物
-    const target = clamp(.26 / Ls * (1 - this.night * .72) * (1 - .4 * this.dusk), .08, 60);
+    const target = clamp(.26 / Ls * (1 - this.night * .72) * (1 - .5 * this.dusk), .08, 60);
     this.expo = this.expo ? Math.exp(Math.log(this.expo) + (Math.log(target) - Math.log(this.expo)) * (1 - Math.exp(-dt * 1.5))) : target;
     // 調色：黃昏偏暖、夜晚偏青藍
     // 基礎飽和度拉高＋全天候微幅暖調／冷調分離（電影感調色），黃昏／夜晚在此基礎上再加強

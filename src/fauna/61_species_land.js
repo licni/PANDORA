@@ -89,23 +89,28 @@ function wingRig(o) {
   });
   return { rig, fr, tl, wings };
 }
-function wingMesh(R, o, lod, cb) {
+function wingMesh(R, o, lod, cb, D) {
   for (const w of R.wings) {
-    const W = w.W, sd = w.side, n = lod ? 4 : 10, nv = lod ? 3 : 7;
-    // 骨架（翼臂）
-    cb.sweep([w.a, w.b, w.c, w.fingers[0].b, w.fingers[0].tip], lod ? 6 : 14, lod ? 5 : 8, t => { const r = W.thick * (1 - t * .85); return [r, r * .7]; }, { col: () => [.3, 0, 0, 1], aux: () => [9, 0, 0, 0] });
-    // 膜：前緣（臂＋第一指）到每根指，最後一片接回身體
+    const W = w.W, sd = w.side, n = lod ? 4 : 12, nv = lod ? 3 : 8;
+    // 翼臂（肱骨→前臂→掌→第一指）：體色，前緣略帶發光
+    cb.sweep([w.a, w.b, w.c, w.fingers[0].b, w.fingers[0].tip], lod ? 6 : 18, lod ? 5 : 8, t => { const r = W.thick * (1 - t * .85); return [r, r * .7]; }, { col: (t, a, p) => pigment(D, p, t, a, { noAcc: 1 }), aux: (t, a) => [15, Math.cos(a) > .6 && t > .2 ? .5 : 0, .5, .3] });
+    // 其餘指骨：細長的翼肋（角質），翼膜在其間張開
+    if (!lod) for (let k = 1; k < w.fingers.length; k++) { const f = w.fingers[k]; cb.sweep([w.c, f.b, f.tip], 8, 5, t => { const r = W.thick * .45 * (1 - t * .85); return [r, r * .7]; }, { col: (t, a, p) => [...scl(lerp3(D.k, D.d, .55), .9), .9], aux: () => [15, 0, .4, .2] }); }
     const chains = [[w.a, w.b, w.c, w.fingers[0].b, w.fingers[0].tip]];
     for (let k = 1; k < w.fingers.length; k++) chains.push([w.c, w.fingers[k].b, w.fingers[k].tip]);
-    const auxM = (u, v) => [11, W.glow || 0, Math.min(1, u * 1.5), v];
+    const mc = W.mem || D.mem, mc2 = W.mem2 || lerp3(scl(D.d, .9), D.g, .1);
+    const colM = (u, v) => [...lerp3(mc, mc2, sat(v * .9 + .1 * Math.sin(u * 9))), 1], auxM = (u, v) => [17, W.glow === undefined ? 1 : W.glow, u, v];
     for (let k = 0; k < w.fingers.length - 1; k++) {
       const A = k === 0 ? [w.c, w.fingers[0].b, w.fingers[0].tip] : chains[k], B = chains[k + 1];
-      cb.membrane(A, B, n, nv, { aux: auxM, billow: [0, -W.thick * .6, 0] });
+      cb.membrane(A, B, n, nv, { col: colM, aux: auxM, billow: [0, -W.thick * .6, 0] });
     }
     // 最後一指到身體（翼根）
-    const last = w.fingers[w.fingers.length - 1], body = W.root;
-    cb.membrane([w.c, last.b, last.tip], [w.a, [sd * W.x * .6, W.y - W.thick, W.z - W.rootLen * .5], [sd * W.x * .5, W.y - W.thick, W.z - W.rootLen]], n, nv, { aux: auxM, billow: [0, -W.thick * .8, 0], scallop: .15, scN: 1 });
-    cb.membrane([w.a, w.b, w.c], [[sd * W.x * .7, W.y + W.thick * .4, W.z + W.arm * .25], [sd * (W.x + W.arm * .6), W.y + W.thick * .4, W.z + W.arm * .2], [sd * (W.x + W.arm + W.fore * .5), W.y + W.thick * .3, W.z + W.fore * .25]], 4, 2, { aux: auxM });
+    const last = w.fingers[w.fingers.length - 1];
+    cb.membrane([w.c, last.b, last.tip], [w.a, [sd * W.x * .6, W.y - W.thick, W.z - W.rootLen * .5], [sd * W.x * .5, W.y - W.thick, W.z - W.rootLen]], n, nv, { col: colM, aux: auxM, billow: [0, -W.thick * .8, 0], scallop: .15, scN: 1 });
+    // 前緣小膜（肩到腕）
+    cb.membrane([w.a, w.b, w.c], [[sd * W.x * .7, W.y + W.thick * .4, W.z + W.arm * .25], [sd * (W.x + W.arm * .6), W.y + W.thick * .4, W.z + W.arm * .2], [sd * (W.x + W.arm + W.fore * .5), W.y + W.thick * .3, W.z + W.fore * .25]], 4, 2, { col: colM, aux: (u, v) => [17, .4, u, v] });
+    // 腕上的拇爪與發光節點
+    if (!lod) cb.rigid(w.c, g => { const p = w.wr; spike(g, [p, add(p, [sd * W.thick * .4, W.thick * .9, W.thick * 1.6]), add(p, [sd * W.thick * .2, W.thick * .3, W.thick * 2.8])], W.thick * .45, 4, [...D.k, 1], [15, 0, .3, 0]); dome(g, add(p, [0, W.thick * .55, 0]), [0, 1, 0], W.thick * .35, W.thick * .35, W.thick * .2, [...D.glow('pulse'), 1], [16, 3, 2, .3], null, null, 6); });
   }
   return cb;
 }
