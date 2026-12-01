@@ -185,3 +185,123 @@ regSpecies({
   glb: 'amphi', // 資產 amphi 原始 Z 長 2.14 → 配合 size 1.4 的縮放係數 1.4/2.14
   build(lod) { return glbBuild('amphi', 0.654); },
 });
+/* ── 長頸森林巨獸 Veyrath：修長頸部、厚重身體、發光背鰭，以樹冠葉片為食 ── */
+regSpecies({
+  id: 'veyrath', name: '長頸森林巨獸', en: 'Veyrath', cat: '地面草食生物', habitat: '巨木森林', size: 14, loco: 'walk',
+  desc: '修長頸部的六足巨型草食獸，伸長頸部取食樹冠高處的葉片。背上有一列發光鰭，行走時身體具有明顯重量感。',
+  mv: { walk: 1.2, trot: 3, run: 6, sprint: 8, turn: 1, accel: 3, hip: 3.5, stride: 1.8 },
+  pal: { pa: C3(0x3a5a3e), pb: C3(0xa8b89a), pc: C3(0x6ad8a0), pg: [.4, .9, .6], gi: 1.6, ptype: 1, irid: .2, bump: 1.2 },
+  rad: 3.5, ai: 'herd', pop: { n: 6, group: 4, habitat: 'forest' },
+  glb: 'veyrath', // 資產 veyrath 原始 Z 長 2.48 → 配合 size 14 的縮放係數 14/2.48
+  build(lod) { return glbBuild('veyrath', 5.645); },
+});
+/* ── 重甲犀獸 Korun：多層甲殼、巨大犄角、粗壯四肢，行走緩慢且有重量感 ── */
+regSpecies({
+  id: 'korun', name: '重甲犀獸', en: 'Korun', cat: '地面草食生物', habitat: '林緣草地', size: 5.5, loco: 'walk',
+  desc: '四足的重裝甲草食獸，背上多層甲殼與一對巨大犄角。行走緩慢沉重，受威脅時會低頭以角衝撞。',
+  mv: { walk: .9, trot: 2, run: 3.5, sprint: 4.5, turn: .8, accel: 2.5, hip: 1.4, stride: .9 },
+  pal: { pa: C3(0x5a5248), pb: C3(0x9a9086), pc: C3(0x8ab8d0), pg: [.5, .8, 1], gi: 1.2, ptype: 2, irid: .15, bump: 1.8 },
+  rad: 1.7, ai: 'herd', pop: { n: 5, group: 2, habitat: 'forestEdge' },
+  glb: 'korun', // 資產 korun 原始 Z 長 1.91 → 配合 size 5.5 的縮放係數 5.5/1.91
+  build(lod) { return glbBuild('korun', 2.880); },
+});
+/* ── 發光角鹿 Neravi：分枝狀發光長角、修長腿部，成群奔跑及跳躍 ── */
+regSpecies({
+  id: 'neravi', name: '發光角鹿', en: 'Neravi', cat: '地面草食生物', habitat: '林緣草地、草原', size: 2.2, loco: 'walk',
+  desc: '修長腿部的四足草食獸，頭上有一對會發光的分枝長角。成群在草原奔跑跳躍，受驚時整群一起逃散。',
+  mv: { walk: 2, trot: 5, run: 11, sprint: 16, turn: 3, accel: 8, hip: .6, stride: .8 },
+  pal: { pa: C3(0x6a5038), pb: C3(0xc8b090), pc: C3(0xffd060), pg: [1, .8, .3], gi: 2, ptype: 2, irid: .2, bump: .8 },
+  rad: .55, ai: 'herd', pop: { n: 10, group: 5, habitat: 'meadow' },
+  glb: 'neravi', // 資產 neravi 原始 Z 長 1.44 → 配合 size 2.2 的縮放係數 2.2/1.44
+  build(lod) { return glbBuild('neravi', 1.528); },
+});
+/* ── 掘地獸 Urrik：小型甲背生物、敏感觸鬚及強壯前爪，於地面挖掘 ── */
+regSpecies({
+  id: 'urrik', name: '掘地獸', en: 'Urrik', cat: '地面草食生物', habitat: '林緣草地、草原', size: .6, loco: 'walk',
+  desc: '小型的甲背挖掘生物，四肢粗短，前爪強壯適合挖土覓食，頭部有敏感的觸鬚。受驚時迅速鑽入地洞。',
+  mv: { walk: .5, trot: 1.1, run: 2, sprint: 2.8, turn: 4, accel: 6, hip: .15, stride: .2 },
+  pal: { pa: C3(0x5a4a38), pb: C3(0xa89878), pc: C3(0xd0a860), pg: [.9, .7, .3], gi: 1, ptype: 2, irid: .1, bump: 1.4 },
+  rad: .18, ai: 'critter', pop: { n: 12, group: 2, habitat: 'forestEdge' },
+  glb: 'urrik', // 資產 urrik 原始 Z 長 1.57 → 配合 size .6 的縮放係數 .6/1.57
+  build(lod) { return glbBuild('urrik', 0.382); },
+});
+/* ── 巨型森林泰坦：極巨型草食巨獸，行走時具有明顯重量感 ── */
+regSpecies({
+  id: 'titan', name: '巨型森林泰坦', en: 'Forest Titan', cat: '地面草食生物', habitat: '巨木森林', size: 30, loco: 'walk',
+  desc: '森林中最巨大的草食生物，六足厚重，每一步都讓地面震動。性情溫和，整片森林的植被生態都圍繞牠運作。',
+  mv: { walk: .8, trot: 1.8, run: 3.5, sprint: 4.5, turn: .4, accel: 1.5, hip: 7, stride: 3.2 },
+  pal: { pa: C3(0x3a4a30), pb: C3(0x8a9870), pc: C3(0x50a070), pg: [.3, .9, .4], gi: 1.1, ptype: 1, irid: .1, bump: 2 },
+  rad: 9, ai: 'herd', pop: { n: 2, group: 1, habitat: 'forest' }, lod: { d1: 900, cull: 4000 },
+  glb: 'titan', // 資產 titan 原始 Z 長 2.83 → 配合 size 30 的縮放係數 30/2.83
+  build(lod) { return glbBuild('titan', 10.601); },
+});
+/* ── 脊帆奔跑獸 Sailback：背部橙紅色半透明扇形構造，擅長高速奔跑 ── */
+regSpecies({
+  id: 'sailback', name: '脊帆奔跑獸', en: 'Sailback Runner', cat: '地面草食生物', habitat: '林緣草地、草原', size: 3.2, loco: 'walk',
+  desc: '背上有一片橙紅色半透明扇形帆狀構造的四足草食獸，擅長高速奔跑，帆面在陽光下會透光發亮。',
+  mv: { walk: 2.2, trot: 6, run: 14, sprint: 20, turn: 2.8, accel: 9, hip: .85, stride: 1.1 },
+  pal: { pa: C3(0x8a4a30), pb: C3(0xd8b090), pc: C3(0xff7a40), pg: [1, .4, .2], gi: 1.6, ptype: 2, irid: .3, bump: 1 },
+  rad: .8, ai: 'herd', pop: { n: 8, group: 4, habitat: 'meadow' },
+  glb: 'sailback', // 資產 sailback 原始 Z 長 1.54 → 配合 size 3.2 的縮放係數 3.2/1.54
+  build(lod) { return glbBuild('sailback', 2.078); },
+});
+/* ── 樹冠攀爬獸 Crawler：多足結構，能攀爬樹幹及在樹冠間跳躍 ── */
+regSpecies({
+  id: 'crawler', name: '樹冠攀爬獸', en: 'Canopy Crawler', cat: '地面草食生物', habitat: '巨木森林', size: 1.8, loco: 'walk',
+  desc: '六足的樹冠生物，擅長攀爬粗大樹幹並在樹冠間跳躍移動，性情機警，在地面與低矮樹冠之間覓食。',
+  mv: { walk: 1.3, trot: 3, run: 6, sprint: 9, turn: 3.5, accel: 7, hip: .45, stride: .55 },
+  pal: { pa: C3(0x3a5a3a), pb: C3(0x8ab890), pc: C3(0xc8ff80), pg: [.5, 1, .3], gi: 1.3, ptype: 3, irid: .4, bump: 1 },
+  rad: .55, ai: 'critter', pop: { n: 8, group: 2, habitat: 'forest' },
+  glb: 'crawler', // 資產 crawler 原始 Z 長 1.56 → 配合 size 1.8 的縮放係數 1.8/1.56
+  build(lod) { return glbBuild('crawler', 1.154); },
+});
+/* ── 多足森林獵蟲：細長多節肢體、感應觸鬚、鮮豔警戒色 ── */
+regSpecies({
+  id: 'forestbug', name: '多足森林獵蟲', en: 'Forest Hunter Bug', cat: '昆蟲及微型生物', habitat: '巨木森林', size: .45, loco: 'walk',
+  desc: '細長多節肢體的六足小型獵食昆蟲，體表有鮮豔的警戒色，靠敏感的觸鬚偵測獵物與威脅。',
+  mv: { walk: .9, trot: 2, run: 4, sprint: 6, turn: 5, accel: 9, hip: .1, stride: .14 },
+  pal: { pa: C3(0x4a1a2a), pb: C3(0xd8a020), pc: C3(0xff3a30), pg: [1, .2, .1], gi: 1.4, ptype: 2, irid: .3, bump: 1.2 },
+  rad: .14, ai: 'insect', pop: { n: 10, group: 3, habitat: 'forest' },
+  glb: 'beetle', // 資產 beetle 原始 Z 長 1.19 → 配合 size .45 的縮放係數 .45/1.19
+  build(lod) { return glbBuild('beetle', 0.378); },
+});
+/* ── 礁岩巨獸 Reefstrider：六足、多層甲殼，可在海床步行 ── */
+regSpecies({
+  id: 'reefstrider', name: '礁岩巨獸', en: 'Reefstrider', cat: '淺海生物', habitat: '珊瑚礁、淺海海床', size: 16, loco: 'walk',
+  desc: '六足的大型甲殼生物，披覆多層岩化甲殼，緩慢在海床與礁岩間步行覓食，可在陸地淺灘與水下皆活動。',
+  mv: { walk: 1, trot: 2.2, run: 3.8, sprint: 5, turn: .7, accel: 2, hip: 3.8, stride: 1.9, amphib: 1 },
+  pal: { pa: C3(0x3a4a48), pb: C3(0x8a9a90), pc: C3(0x50d0a0), pg: [.3, 1, .7], gi: 1.3, ptype: 2, irid: .4, bump: 1.8 },
+  rad: 4, ai: 'critter', pop: { n: 3, group: 1, habitat: 'reef' },
+  glb: 'reefstrider', // 資產 reefstrider 原始 Z 長 1.50 → 配合 size 16 的縮放係數 16/1.50
+  build(lod) { return glbBuild('reefstrider', 10.667); },
+});
+/* ── 珊瑚巨龜 Coralbastion：背部長滿珊瑚及共生植物，形成移動生態圈 ── */
+regSpecies({
+  id: 'coralbastion', name: '珊瑚巨龜', en: 'Coralbastion', cat: '遠洋生物', habitat: '外海、珊瑚礁外緣', size: 48, loco: 'walk',
+  desc: '背上長滿珊瑚與共生植物的巨型生物，本身就是一座移動的小型生態圈，緩慢在海床行走，偶爾上岸曬太陽。',
+  mv: { walk: .6, trot: 1.2, run: 2, sprint: 2.6, turn: .3, accel: 1, hip: 9, stride: 3.4, amphib: 1 },
+  pal: { pa: C3(0x3a5048), pb: C3(0xd89a7a), pc: C3(0xff8a60), pg: [1, .5, .3], gi: 1.2, ptype: 2, irid: .3, bump: 2 },
+  rad: 12, ai: 'herd', pop: { n: 2, group: 1, habitat: 'ocean' }, lod: { d1: 1200, cull: 6000 },
+  glb: 'coralbastion', // 資產 coralbastion 原始 Z 長 1.55 → 配合 size 48 的縮放係數 48/1.55
+  build(lod) { return glbBuild('coralbastion', 30.968); },
+});
+/* ── 水晶背甲蟹：八足、兩螯，甲殼上長有水晶狀突起 ── */
+regSpecies({
+  id: 'crystalcrab2', name: '水晶背甲蟹（大型）', en: 'Crystalback Reef Crab', cat: '淺海生物', habitat: '海岸沙灘、潮間帶、礁岩', size: .9, loco: 'walk',
+  desc: '甲殼上帶有虹彩水晶狀突起的蟹類，比晶背蟹稍大，在沙灘與礁岩間覓食碎屑，受驚時橫向急逃。',
+  mv: { walk: .6, trot: 1.4, run: 2.6, sprint: 3.4, turn: 3, accel: 6, hip: .32, stride: .35, amphib: 1 },
+  pal: { pa: C3(0x6a4a9a), pb: C3(0xb8c8ff), pc: C3(0x8ad0ff), pg: [.5, .8, 1], gi: 1.8, ptype: 2, irid: .8, bump: 1 },
+  rad: .45, ai: 'critter', pop: { n: 10, group: 3, habitat: 'beach' },
+  glb: 'crystalcrab', // 資產 crystalcrab 原始 Z 長 1.26 → 配合 size .9 的縮放係數 .9/1.26
+  build(lod) { return glbBuild('crystalcrab', 0.714); },
+});
+/* ── 三足熱泉獸 Ventcrab：深海熱泉附近活動的甲殼生物 ── */
+regSpecies({
+  id: 'ventcrab', name: '熱泉甲殼獸', en: 'Ventcrab', cat: '深海生物', habitat: '深海熱泉', size: 1.3, loco: 'walk',
+  desc: '八足的深海甲殼生物，常在熱泉管狀群落附近活動，靠熱泉周圍的化學合成生物為食，甲殼帶有暗紅色澤。',
+  mv: { walk: .5, trot: 1.2, run: 2.2, sprint: 3, turn: 2.5, accel: 5, hip: .45, stride: .5, amphib: 1 },
+  pal: { pa: C3(0x5a1a1a), pb: C3(0x9a4a30), pc: C3(0xff6a30), pg: [1, .3, .1], gi: 1.6, ptype: 2, irid: .2, bump: 1.6 },
+  rad: .45, ai: 'critter', pop: { n: 6, group: 2, habitat: 'reefDeep' },
+  glb: 'ventcrab', // 資產 ventcrab 原始 Z 長 1.25 → 配合 size 1.3 的縮放係數 1.3/1.25
+  build(lod) { return glbBuild('ventcrab', 1.040); },
+});

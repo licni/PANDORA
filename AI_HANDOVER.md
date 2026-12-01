@@ -83,7 +83,7 @@
 
 目前 13 個既有物種已改用資產（見下表 `資產` 欄），其餘保留純程序化（`crab`、`pollinator`、`human`——`pollinator` 是依使用者指示要保留程式畫的「小飛蟲」、`human` 是玩家本體）。另有 29 個規格表中尚未實作的物種已有對應資產（`thalor, karveth, skydragon, gravethorn, shadowkel, thraesk, veyrath, korun, neravi, urrik, titan, sailback, crawler, beetle, moth, stormdrake, reefstrider, coralbastion, tharak, crystalcrab, ribbonfish, nayra, kelith, zherel, lurserpent, ceph, ventcrab, abyssjelly, sylath`），尚待加入 `regSpecies`（見第 8 節）。花卉／地貌資產（12＋22 個）已轉成 `.pgb` 並內嵌，但**尚未**接到 `flora/50_models.js`／`terrain/33_features.js` 的擺放系統——那是另一條路徑（多半是靜態單件道具，用散佈／實例化而非逐實體骨架），本輪未完成。
 
-### 4.2 已實作的物種（15 種＋玩家探索者）
+### 4.2 已實作的物種（44 種＋玩家探索者）
 
 | id | 名稱 | 移動 | 行為 | 騎乘 | 資產 |
 |---|---|---|---|---|---|
@@ -102,7 +102,38 @@
 | reeffish | 虹彩礁魚 | swim | 魚群 | — | reefstalker |
 | glassdrifter | 玻璃水母 | drift | drifter | — | glassdrifter |
 | nemeth | 浮空水母 | driftAir | drifter | — | nemeth |
+| thalor | 天空魟魚 | fly | flyer | — | thalor |
+| karveth | 峭壁獵鷹 | fly | predator | — | karveth |
+| skydragon | 天空巨龍（53 m 翼展） | fly | apex（全域） | — | skydragon |
+| gravethorn | 骨甲獵獸 | fly | predator | — | gravethorn |
+| shadowkel | 暗影翼獸 | fly | predator | — | shadowkel |
+| thraesk | 雷暴飛龍（90 m） | fly | apex（全域） | — | thraesk |
+| glowmoth | 發光飛蛾 | fly | insect | — | moth |
+| sylath | 絲帶飛鳥 | fly | flyer | — | sylath |
+| veyrath | 長頸森林巨獸 | walk（六足） | herd | — | veyrath |
+| korun | 重甲犀獸 | walk（四足） | herd | — | korun |
+| neravi | 發光角鹿 | walk（四足） | herd | — | neravi |
+| urrik | 掘地獸 | walk（四足） | critter | — | urrik |
+| titan | 巨型森林泰坦（30 m） | walk（六足） | herd | — | titan |
+| sailback | 脊帆奔跑獸 | walk（四足） | herd | — | sailback |
+| crawler | 樹冠攀爬獸 | walk（六足） | critter | — | crawler |
+| forestbug | 多足森林獵蟲 | walk（六足） | insect | — | beetle |
+| reefstrider | 礁岩巨獸 | walk（六足，兩棲） | critter | — | reefstrider |
+| coralbastion | 珊瑚巨龜（48 m） | walk（六足，兩棲） | herd | — | coralbastion |
+| crystalcrab2 | 水晶背甲蟹（大型） | walk（八足，兩棲） | critter | — | crystalcrab |
+| ventcrab | 熱泉甲殼獸 | walk（八足，兩棲） | critter | — | ventcrab |
+| nayra | 遠洋魟魚 | swim | school | — | nayra |
+| stormdrake | 雷電海龍（55 m，全域） | swim | apex（全域） | — | stormdrake |
+| tharak | 海洋獵食者 | swim | predator | — | tharak |
+| ribbonfish | 絲帶海馬 | swim | school | — | ribbonfish |
+| kelith | 共生魚群（小群） | swim | school | — | reefstalker |
+| zherel | 管水母群 | swim | drifter | — | zherel |
+| lurserpent | 誘光深海蛇 | swim | predator | — | lurserpent |
+| ceph | 翼膜頭足獸 | drift | drifter | — | ceph |
+| abyssjelly | 深淵水母 | drift | drifter | — | abyssjelly |
 | human | 探索者（玩家） | walk（雙足、游泳、潛水） | — | — | （程序化，玩家本體） |
+
+全域巨獸（`skydragon`、`thraesk`、`stormdrake`）比照 `veltharon`／`veilkhar`／`nimbora` 的模式：不經 `Fauna.population()` 週期性補怪（該函式對 `pop.global` 的物種直接跳過），而是在 `Fauna.initialPopulation()` 用固定次數的 `this.spawn(...)` 呼叫明確生成；`pop.habitat` 欄位（如 `'sky'`）在這種情況下只是標示性文字，`Fauna.habitatPoint()` 不支援、也不需要支援這個鍵名。`kelith` 原規劃用既有的兩種硬編碼 GPU 實例化魚群／鳥群系統（`Fauna.swarms`，只認得 `reeffish` 與 `rilak` 兩種寫死的種類，`sp.swarm` 欄位其實只影響 HUD 文字，不會註冊新的群體種類），故改為用一般族群迴圈＋`ai:'school'`、較小的 `pop.n` 來實作，而非真正的大規模蟲群。
 
 ### 4.3 新增物種的步驟
 
@@ -138,14 +169,15 @@
 - 第 1 階段（引擎、連續天空陸地海洋、操作、碰撞、日夜、打包）：完成。WebGPU 與 WebGL2 都測過（SwiftShader 軟體繪圖）。
 - 第 2 階段（地貌）：浮空島、石橋、瀑布、巨木森林與植被、峽谷、海岸、海洋、珊瑚礁、深海溝、洞穴岩體：完成第一版。
 - 第 3 階段（代表性生物與操控）：15 種生物、步態與飛行／游動／漂浮動畫、第一與第三人稱、騎乘、任意生物化身：完成。
-- 第 4～7 階段：部分完成（生態行為、音效、粒子、天氣已有基礎版本）。
-- 資產管線（見 4.1a）：15 種既有物種中 13 種已改用使用者提供的美術資產（PGB 格式、內嵌打包），取代原本的程序化硬畫；13 種均已用 headless 測試逐一傳送到附近個體檢查過不會壞（無 console 錯誤、無渲染程序崩潰）。花卉／地貌資產已轉檔內嵌但尚未接上擺放系統（見第 8 節）。
+- 第 4 階段（完整生物圖鑑）：44 種生物＋玩家已全部註冊（詳見 4.2），涵蓋需求表中規劃的所有空中、地面、淺海、遠洋、深海物種；僅小型飛蟲／螢光飛蚊維持程式畫，其餘全數改用美術資產。
+- 第 5～7 階段：部分完成（生態行為、音效、粒子、天氣已有基礎版本；效能與長時間穩定性未在實體硬體上測試，見第 8 節）。
+- 資產管線（見 4.1a）：44 種物種中 42 種已改用使用者提供的美術資產（PGB 格式、內嵌打包），取代原本的程序化硬畫（`crab`、`pollinator`、`human` 維持程序化）；全部 42 種皆已用 headless 測試逐一傳送到附近個體檢查過不會壞（無 console 錯誤、無渲染程序崩潰）。花卉／地貌資產已轉檔內嵌但尚未接上擺放系統（見第 8 節）。
 
 驗收流程（森林出生 → 六足馬 → 騎乘 → 峽谷 → 翼龍起飛 → 浮空島降落 → 化身天空霸主 → 海岸 → 海洋生物 → 珊瑚礁 → 深海 → 巨鯨 → 日落 → 夜間森林）的每一步都能在同一頁面內完成，已用自動化步進測試過各個轉換點。
 
 ## 8. 尚未完成
 
-- 物種：需求表中的其餘物種尚未加入 `regSpecies`，但對應的美術資產已經轉成 `.pgb` 並內嵌在 `index.html` 裡，只差註冊與參數調校：`thalor`（天空魟魚）、`karveth`（峭壁獵鷹）、`skydragon`（天空巨龍）、`gravethorn`（骨甲獵獸）、`shadowkel`（暗影翼獸）、`thraesk`（雷暴飛龍）、`sylath`（絲帶飛鳥）、`moth`（飛蛾）；`veyrath`（長頸森林巨獸）、`korun`（重甲犀獸）、`neravi`（發光角鹿）、`urrik`（掘地獸）、`titan`（森林泰坦）、`sailback`（脊帆奔跑獸）、`crawler`（樹冠攀爬獸）、`beetle`（多足森林獵蟲／水晶甲蟲類）；`stormdrake`（雷電海龍）、`reefstrider`（礁岩巨獸）、`coralbastion`（珊瑚巨龜）、`tharak`（海洋獵食者）、`crystalcrab`（水晶背甲蟹）、`ribbonfish`（絲帶海馬）、`nayra`（遠洋魟魚）、`kelith`（共生魚群）、`zherel`（管水母群）、`lurserpent`（誘光巨蛇）、`ceph`（翼膜頭足類）、`ventcrab`（三足熱泉獸／深海蟹）、`abyssjelly`（深淵水母）。圖鑑中對應分類會顯示「尚未加入」。
+- 物種：需求表中規劃的物種已全數加入 `regSpecies`（見 4.2，共 44 種＋玩家）。尚未實作的是數值微調與行為細節的持續打磨：例如 `zherel`（管水母群）目前用 `loco:'swim'` 搭配一般游動移動，尚未做出真正「隨海流被動漂移」的鏈狀群體行為；多數新物種的 `mv`／`pop` 數值是依體型與描述推算的合理預設值，尚未經過大量實機遊玩逐一微調手感。
 - 植物：需求中的大部分植物已有程序化模型；感應發光（腳步光波）有實作，捕食植物的開合動畫較簡單。另外使用者提供了 12 個植物與 22 個地貌（巨木、岩柱、瀑布、殘骸、拱門等）美術資產，已轉成 `.pgb` 並內嵌在 `index.html`，**但尚未接上任何擺放／渲染系統**——這些多半是靜態單件道具，需要的是散佈／實例化路徑（`flora/50_models.js`／`51_scatter.js`、`terrain/33_features.js`），跟逐實體骨架蒙皮的生物管線（4.1a）不是同一套，本輪未實作。另有約 150 個「Environment_Atlas」雜項場景道具尚未下載／使用，留待後續視需要再取用。
 - 地貌：地下洞穴只有一處岩體洞穴與水晶；洞穴內地下湖未做。山脈表面仍偏平滑，缺少大型侵蝕細節。
 - 天空：積雲遠看偏塊狀；雲海邊緣從遠處看像一道牆。

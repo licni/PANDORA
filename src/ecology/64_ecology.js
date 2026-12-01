@@ -78,6 +78,9 @@ const Fauna = {
     for (let i = 0; i < 3; i++) { const C = POI.islandCenter; this.spawn('veltharon', [C[0] + R(-900, 900), R(800, 1300), C[2] + R(-900, 900)], { global: true, home: C.slice() }); }
     for (let i = 0; i < 3; i++) { const p = this.habitatPoint('ocean', [-2500 - i * 300, 0, -300 + i * 500], 0, 500) || [-2900, -45, 200 + i * 400]; this.spawn('veilkhar', p, { global: true }); }
     for (let i = 0; i < 2; i++) this.spawn('nimbora', [POI.islandCenter[0] + (i ? 900 : -900), 420, POI.islandCenter[2] + (i ? 300 : -400)], { global: true });
+    this.spawn('skydragon', [POI.islandCenter[0] + R(-600, 600), R(1200, 1700), POI.islandCenter[2] + R(-600, 600)], { global: true, home: POI.islandCenter.slice() });
+    for (let i = 0; i < 2; i++) { const C = POI.islandCenter; this.spawn('thraesk', [C[0] + R(-1100, 1100), R(900, 1400), C[2] + R(-1100, 1100)], { global: true, home: C.slice() }); }
+    for (let i = 0; i < 2; i++) { const p = this.habitatPoint('ocean', [-2600 - i * 400, 0, 300 - i * 500], 0, 500) || [-3000, -30, -200 + i * 400]; this.spawn('stormdrake', p, { global: true }); }
   },
   // 每秒：維持族群數量、回收遠方個體
   population() {
