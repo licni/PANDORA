@@ -255,7 +255,7 @@ const Player = {
       case 'fly': {
         I.dir = norm(add(B.f3, scl(B.r, ax[0] * .9)));
         if (e.perched) { const go = ax[1] > .1 || up > 0; I.speed = go ? mv.cruise : 0; I.land = !go; I.up = up > 0 ? 1 : 0; if (!go && moving) I.dir = norm(add(B.f, scl(B.r, ax[0]))); break; }
-        I.speed = Input.fast ? mv.max : ax[1] > .1 ? mv.cruise * 1.35 : ax[1] < -.1 ? mv.min * 1.05 : mv.cruise;
+        I.speed = Input.fast ? mv.max : Input.slow || ax[1] < -.1 ? mv.min * 1.05 : ax[1] > .1 ? mv.cruise * 1.35 : mv.cruise;
         I.brake = Input.slow || ax[1] < -.1; I.land = Input.slow; I.up = up;
         break;
       }

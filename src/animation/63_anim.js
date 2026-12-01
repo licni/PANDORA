@@ -135,14 +135,14 @@ const Anim = {
     P.reset();
     if (e.swimming) {
       const ph = t * 2.2; P.set(r.i('pelvis'), qAxis(AX.x, 1.2));
-      for (const s of ['L', 'R']) { const sd = s === 'L' ? 1 : -1; P.set(r.i(s + 'arm'), qMul(qAxis(AX.x, -2.6 + Math.sin(ph + (sd > 0 ? 0 : Math.PI)) * .8), qAxis(AX.z, sd * -.2))); P.set(r.i(s + 'thigh'), qAxis(AX.x, Math.sin(ph * 1.5 + sd) * .35)); P.set(r.i(s + 'shin'), qAxis(AX.x, .25 + Math.sin(ph * 1.5 + sd - 1) * .2)); }
+      for (const s of ['L', 'R']) { const sd = s === 'L' ? -1 : 1; P.set(r.i(s + 'arm'), qMul(qAxis(AX.x, -2.6 + Math.sin(ph + (sd > 0 ? 0 : Math.PI)) * .8), qAxis(AX.z, sd * -.2))); P.set(r.i(s + 'thigh'), qAxis(AX.x, Math.sin(ph * 1.5 + sd) * .35)); P.set(r.i(s + 'shin'), qAxis(AX.x, .25 + Math.sin(ph * 1.5 + sd - 1) * .2)); }
     } else if (e.riding) {
-      for (const s of ['L', 'R']) { const sd = s === 'L' ? 1 : -1; P.set(r.i(s + 'thigh'), qMul(qAxis(AX.x, -1.3), qAxis(AX.z, sd * .5))); P.set(r.i(s + 'shin'), qAxis(AX.x, 1.4)); P.set(r.i(s + 'arm'), qMul(qAxis(AX.x, -.8), qAxis(AX.z, -sd * .9))); P.set(r.i(s + 'fore'), qAxis(AX.y, sd * .6)); }
+      for (const s of ['L', 'R']) { const sd = s === 'L' ? -1 : 1; P.set(r.i(s + 'thigh'), qMul(qAxis(AX.x, -1.3), qAxis(AX.z, sd * .5))); P.set(r.i(s + 'shin'), qAxis(AX.x, 1.4)); P.set(r.i(s + 'arm'), qMul(qAxis(AX.x, -.8), qAxis(AX.z, -sd * .9))); P.set(r.i(s + 'fore'), qAxis(AX.y, sd * .6)); }
       P.set(r.i('spine'), qAxis(AX.x, .25));
     } else {
       const k = clamp(hs / 6, 0, 1.3); e.wp = (e.wp || 0) + hs / 1.7 * dt; const ph = e.wp * TAU;
       for (const s of ['L', 'R']) {
-        const sd = s === 'L' ? 1 : -1, a = Math.sin(ph + (sd > 0 ? 0 : Math.PI));
+        const sd = s === 'L' ? -1 : 1, a = Math.sin(ph + (sd > 0 ? 0 : Math.PI));
         P.set(r.i(s + 'thigh'), qAxis(AX.x, -a * (.35 + .35 * k) - (e.crouch || 0) * .9));
         P.set(r.i(s + 'shin'), qAxis(AX.x, Math.max(0, -Math.cos(ph + (sd > 0 ? 0 : Math.PI))) * (.4 + .7 * k) + (e.crouch || 0) * 1.6));
         P.set(r.i(s + 'arm'), qMul(qAxis(AX.x, a * (.25 + .4 * k)), qAxis(AX.z, -sd * 1.25)));
