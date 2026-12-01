@@ -97,7 +97,7 @@ function setQuality(i, auto) {
 }
 function frame() {
   requestAnimationFrame(frame);
-  if (GFX.lost() || Frame.paused) return;
+  if (GFX.lost() || Frame.paused || GFX.inflight > 2) return;
   const tn = performance.now() * .001; let dt = Math.min(.1, tn - (Frame.last || tn)); Frame.last = tn;
   Frame.dt = dt; Frame.t += dt; Frame.n++;
   Frame.frameMs.push(dt * 1000); if (Frame.frameMs.length > 60) Frame.frameMs.shift();

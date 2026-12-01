@@ -36,7 +36,10 @@ function macroHeight(x, z, inner, k) {
   const plateau = sstep(600, 1500, x + 140 * gnoise(x * .002, z * .002, 23)) * sstep(-700, 100, z);
   if (plateau > 0) land += plateau * (150 + 70 * fbm2(x * .0016, z * .0016, 3, 24));
   const mtn = sstep(-900, -1900, z + 260 * fbm2(x * .0009, 3.1, 3, 25)) * sstep(-200, 500, c);
-  if (mtn > 0) land += mtn * (90 + 980 * Math.pow(ridge2(x * .00055, z * .00055, 5, 26), 1.35));
+  if (mtn > 0) {
+    const rg = ridge2(x * .00055, z * .00055, 5, 26), rg2 = ridge2(x * .0024, z * .0024, 3, 34);
+    land += mtn * (90 + 900 * Math.pow(rg, 1.5) + 120 * rg2 * (.3 + rg) + 60 * Math.pow(Math.max(0, gnoise(x * .004, z * .004, 35)), 2));
+  }
   // 西北海岬：海岸懸崖
   const cliffZ = sstep(-1300, -2000, z);
   land += cliffZ * 70 * sstep(0, 60, c);

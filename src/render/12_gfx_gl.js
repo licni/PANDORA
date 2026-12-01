@@ -188,7 +188,7 @@ function createGfxGL(canvas) {
       }
     },
     resizeCanvas(w, h) { canvas.width = w; canvas.height = h; },
-    lost: () => gl.isContextLost(),
+    lost: () => gl.isContextLost(), inflight: 0,
   };
   G.setGlobalTex('__dummy2D', G.tex({ w: 1, h: 1, fmt: 'rgba8', data: new Uint8Array([0, 0, 0, 0]) }));
   G.setGlobalTex('__dummyDepth', G.depthTex(4, 4, false));

@@ -32,7 +32,8 @@ const Terrain = {
       const k = (j + 1) * (R + 2) + i + 1, h = H[k], x = x0 + i * step, z = z0 + j * step;
       let nx = H[k - 1] - H[k + 1], ny = 2 * step, nz = H[k - (R + 2)] - H[k + (R + 2)]; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
       const b = biomeAt(x, z), fl = flagAt(x, z);
-      const rock = Math.max(sstep(.72, .5, ny), sstep(420, 700, h) * .7, (fl & 1) ? sstep(.86, .7, ny) : 0);
+      const det = inWorld(x, z) ? gridSample(HD, x, z) : 2;
+      const rock = Math.max(sstep(.84, .62, ny), sstep(380, 760, h) * .75, (fl & 1) ? sstep(.9, .74, ny) : 0, sstep(2.5, 5, det) * sstep(.95, .8, ny));
       const wl = waterLevelAt(x, z);
       const sand = Math.max((fl & 8) ? sstep(9, 2.5, h - wl) : 0, sstep(-.5, -3, h - SEA) * (1 - b[3] * .6), (fl & 6) ? sstep(1.5, -.5, h - wl) : 0) * (1 - rock * .7);
       put((j * R + i) * 10, x, h, z, nx, ny, nz, rock, sand, b[0], b[1]);

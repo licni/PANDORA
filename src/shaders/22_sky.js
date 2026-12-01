@@ -177,9 +177,10 @@ fn cloudDens(p: vec3f, lod: f32) -> f32 {
       let q: vec2f = p.xz + off * 0.4;
       // 雲海：一團團起伏的雲，中間有縫隙可以看到下方
       let cov: f32 = nz(q * 0.0016).g * 0.6 + nz(q * 0.0047 + vec2f(3.0, 9.0)).b * 0.4;
-      let blob: f32 = sstep(0.42, 0.62, cov + g.wthr.x * 0.12);
-      let top: f32 = 250.0 + 120.0 * blob + 40.0 * nz(q * 0.011).r;
-      let hf: f32 = sstep(170.0, 215.0, p.y) * sstep(top, top - 70.0, p.y);
+      let blob: f32 = sstep(0.40, 0.62, cov + g.wthr.x * 0.12);
+      let bill: f32 = nz(q * 0.0065 + vec2f(5.0, 1.0)).r * 0.65 + nz(q * 0.017).g * 0.35;
+      let top: f32 = 215.0 + 175.0 * blob * (0.35 + 0.8 * bill);
+      let hf: f32 = sstep(165.0, 205.0, p.y) * sstep(top, top - 45.0, p.y);
       var d: f32 = hf * m * blob;
       if (lod < 1.0) { d = d - (nz(q * 0.02 + vec2f(p.y * 0.03)).a - 0.5) * 0.45 - (nz(q * 0.07 - vec2f(p.y * 0.06)).r - 0.5) * 0.15; }
       dens = dens + max(d, 0.0) * 0.016;
@@ -226,11 +227,11 @@ fn frag(v: VOut) -> vec4f {
       if (d > 0.0005) {
         // 往太陽方向取兩點估計自遮蔽
         let l1: f32 = cloudDens(p + g.sun.xyz * 40.0, 1.0); let l2: f32 = cloudDens(p + g.sun.xyz * 160.0, 1.0);
-        let od: f32 = (l1 * 40.0 + l2 * 120.0) * 1.4;
+        let od: f32 = (l1 * 40.0 + l2 * 120.0) * 2.2;
         let beer: f32 = exp(-od) ; let powder: f32 = 1.0 - exp(-d * 60.0);
         let hfrac: f32 = sat((p.y - 150.0) / 2500.0);
         let sunL: vec3f = g.sunC.rgb * beer * ph * (0.5 + 0.5 * powder);
-        let ambL: vec3f = mix(g.ambG.rgb * 2.0, g.amb.rgb * 2.4, 0.4 + 0.6 * hfrac) + g.moonC.rgb * 0.6 * beer;
+        let ambL: vec3f = mix(g.ambG.rgb * 0.9, g.amb.rgb * 1.5, 0.3 + 0.7 * hfrac) + g.moonC.rgb * 0.6 * beer;
         let S: vec3f = (sunL + ambL) * d;
         let Td: f32 = exp(-d * dt);
         // 能量守恆的積分

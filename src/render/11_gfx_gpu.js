@@ -184,7 +184,9 @@ async function createGfxGPU(canvas) {
         ps.end();
       }
       device.queue.submit([enc.finish()]);
+      this.inflight++; device.queue.onSubmittedWorkDone().then(() => { this.inflight--; });
     },
+    inflight: 0,
     resizeCanvas(w, h) { canvas.width = w; canvas.height = h; },
     lost: () => lost,
     // 除錯用：把 rgba8 貼圖讀回 CPU（無頭瀏覽器的截圖抓不到 WebGPU 畫布）
