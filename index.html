@@ -5260,8 +5260,20 @@ const Fauna = {
   },
   /* ── 群體：魚群、暮光飛鳥群 ── */
   initSwarms() {
-    const fishG = new Geo(); { const g = fishG; g.lathe([[.0, -.5], [.18, -.38], [.25, -.05], [.2, .25], [.08, .42], [0, .5]], 8, { col: () => [1, 1, 1, 1], aux: (t, a) => [9, Math.abs(Math.sin(a)) > .9 ? .8 : 0, 1 - t, 0] }); g.xform(0, [0, 0, 0], qAxis([1, 0, 0], Math.PI / 2)); const b = g.n; g.sheet(2, 2, (u, v) => ({ p: [0, (u - .5) * .55, -.5 - v * .35 + Math.abs(u - .5) * .2], col: [1, 1, 1, 1], aux: [14, .2, 1, 0] })); g.normals(); }
-    const birdG = new Geo(); { const g = birdG; g.lathe([[0, -.35], [.07, -.2], [.08, .1], [.05, .3], [0, .42]], 6, { col: () => [1, 1, 1, 1], aux: () => [9, 0, 0, 0] }); g.xform(0, [0, 0, 0], qAxis([1, 0, 0], Math.PI / 2)); for (const sd of [-1, 1]) g.sheet(4, 2, (u, v) => ({ p: [sd * (.05 + u * .78), Math.sin(u * 2) * .04, .12 - v * .3 * (1 - u * .5) - u * u * .25], col: [1, 1, 1, 1], aux: [11, .4, u, v] })); g.normals(); }
+    // 群體個體：魚（側扁身體、背鰭、腹鰭、叉形尾鰭、側線發光）與飛鳥（流線身體、後掠翼、兩條尾帶）。aux.z＝沿身體由頭 0 到尾 1，給頂點著色器做擺動
+    const fishG = new Geo(); { const g = fishG;
+      g.lathe([[.0, -.5], [.1, -.44], [.2, -.3], [.24, -.08], [.23, .12], [.17, .28], [.09, .4], [.05, .46], [0, .5]], 12, { rmod: (t, a) => .55 + .45 * Math.abs(Math.sin(a)), col: () => [1, 1, 1, 1], aux: (t, a) => [9, Math.abs(Math.cos(a)) > .93 && t > .15 && t < .85 ? .9 : 0, 1 - t, 0] });
+      g.xform(0, [0, 0, 0], qAxis([1, 0, 0], Math.PI / 2));
+      for (const up of [-1, 1]) g.sheet(3, 2, (u, v) => ({ p: [0, up * (.04 + u * .3) * (1 - v * .3), -.47 - u * .28 - v * .12 + u * u * .05], col: [1, 1, 1, 1], aux: [11, .3 + u * .5, 1, v] }));
+      g.sheet(4, 2, (u, v) => ({ p: [0, .2 + v * .17 * Math.sin(Math.PI * u), .2 - u * .5], col: [1, 1, 1, 1], aux: [11, .4 * v, .3 + u * .5, v] }));
+      for (const sd of [-1, 1]) g.sheet(2, 1, (u, v) => ({ p: [sd * (.08 + u * .16), -.06 - u * .04, .12 - u * .12 - v * .08], col: [1, 1, 1, 1], aux: [11, .2, .35, v] }));
+      g.normals(); }
+    const birdG = new Geo(); { const g = birdG;
+      g.lathe([[0, -.35], [.05, -.28], [.075, -.12], [.085, .08], [.07, .22], [.04, .34], [0, .44]], 8, { col: () => [1, 1, 1, 1], aux: (t) => [9, t > .3 && t < .7 ? .4 : 0, 0, 0] });
+      g.xform(0, [0, 0, 0], qAxis([1, 0, 0], Math.PI / 2));
+      for (const sd of [-1, 1]) g.sheet(6, 3, (u, v) => ({ p: [sd * (.05 + u * .8), Math.sin(u * 2.2) * .05 - u * u * .03, .14 - v * .34 * (1 - u * .55) - u * u * .3 + Math.sin(v * Math.PI) * .02], col: [1, 1, 1, 1], aux: [11, .35 + .5 * Math.pow(u, 3) * v, u, v] }));
+      for (const sd of [-1, 1]) g.sheet(2, 4, (u, v) => ({ p: [sd * (.01 + v * .08) + (u - .5) * .04, -.01, -.32 - v * .42], col: [1, 1, 1, 1], aux: [11, .6 + .4 * v, u, v] }));
+      g.normals(); }
     this.fishMesh = fishG.upload(); this.birdMesh = birdG.upload();
     const mk = (kind, c, n, rad, cols) => {
       const d = new Float32Array(n * 8);
