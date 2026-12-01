@@ -40,17 +40,18 @@ fk({ n: '發光孢子樹', build: mSporeTree, pal: 'spore', cell: 256, dens: 18,
 fk({ n: '紅樹林', build: mMangrove, pal: 'forest', cell: 256, dens: 30, maxD: 2000, lodD: 350, farD: 800, shadow: 1, sink: 0, rule: (x, z, y, b, s) => y < 1.5 && y > -2.5 && z > 1300 && x - coastX(z) > -80 });
 fk({ n: '棕櫚', build: mPalm, pal: 'palm', cell: 256, dens: 26, maxD: 1800, lodD: 300, farD: 700, shadow: 1, rule: (x, z, y, b, s) => (flagAt(x, z) & 8) && y > 1.5 && y < 14 && s < .4 });
 fk({ n: '巨石', build: mBoulder, pal: 'rock', cell: 256, dens: 14, maxD: 2500, lodD: 500, sc: [2, 9], shadow: 1, sink: 2, sway: 0, rule: (x, z, y, b, s) => (b[1] > .2 || x > 700) && onLand(x, z, y) && R.ch(.6) });
-fk({ n: '灌木', build: mBush, pal: 'forest', cell: 64, dens: 24, maxD: 420, lodD: 140, sc: [.7, 1.6], rule: (x, z, y, b, s) => onLand(x, z, y) && s < .7 && R.ch(.3 + b[0] * .7) });
-fk({ n: '感應蕨類', build: mFern, pal: 'fern', cell: 64, dens: 70, maxD: 260, lodD: 90, sc: [.7, 1.8], retract: 1, rule: (x, z, y, b, s) => b[0] > .25 && onLand(x, z, y) && s < .7 });
-fk({ n: '燈籠花', build: mGlowcap, pal: 'glowcap', cell: 64, dens: 14, maxD: 220, lodD: 70, rule: (x, z, y, b, s) => b[0] > .4 && onLand(x, z, y) });
-fk({ n: '捕食植物', build: mHungerbloom, pal: 'hunger', cell: 64, dens: 6, maxD: 220, lodD: 70, sc: [.9, 2], rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
-fk({ n: '夢幻花', build: mDreamflower, pal: 'dream', cell: 64, dens: 24, maxD: 300, lodD: 80, sc: [.8, 1.8], rule: (x, z, y, b, s) => onLand(x, z, y) && (b[1] > .25 || b[0] > .5) });
+// 林下與草原的中景植被用 128 m 格（dens 仍以每 64² m 計），拉遠距離但不讓繪製次數暴增
+fk({ n: '灌木', build: mBush, pal: 'forest', cell: 128, dens: 55, maxD: 650, lodD: 160, sc: [.9, 2.2], rule: (x, z, y, b, s) => onLand(x, z, y) && s < .7 && R.ch(.3 + b[0] * .7) });
+fk({ n: '感應蕨類', build: mFern, pal: 'fern', cell: 128, dens: 140, maxD: 380, lodD: 100, sc: [.8, 2], retract: 1, rule: (x, z, y, b, s) => b[0] > .25 && onLand(x, z, y) && s < .7 });
+fk({ n: '燈籠花', build: mGlowcap, pal: 'glowcap', cell: 128, dens: 30, maxD: 320, lodD: 80, rule: (x, z, y, b, s) => b[0] > .4 && onLand(x, z, y) });
+fk({ n: '捕食植物', build: mHungerbloom, pal: 'hunger', cell: 128, dens: 12, maxD: 300, lodD: 80, sc: [.9, 2], rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
+fk({ n: '夢幻花', build: mDreamflower, pal: 'dream', cell: 128, dens: 30, maxD: 340, lodD: 90, sc: [.8, 1.8], rule: (x, z, y, b, s) => onLand(x, z, y) && (b[1] > .25 || b[0] > .5) });
 fk({ n: '螺旋植物', build: mSpiral, pal: 'spiral', cell: 64, dens: 8, maxD: 260, lodD: 80, sc: [.8, 1.6], retract: 2, rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
-fk({ n: '夜光草', build: (s, l) => mGrass(s, l), pal: 'grass', cell: 64, dens: 900, maxD: 75, lodD: 35, sc: [.7, 1.4], glowStep: 1, rule: (x, z, y, b, s) => onLand(x, z, y, .3) && s < .9 && !(flagAt(x, z) & 8 && y < 6) });
-fk({ n: '草原草', build: (s, l) => mGrass(s + 9, l, ATLAS_CELLS.grass, 1.1), pal: 'meadow', cell: 64, dens: 700, maxD: 90, lodD: 40, sc: [.8, 1.5], rule: (x, z, y, b, s) => b[0] < .35 && onLand(x, z, y, .5) && s < .6 });
-fk({ n: '火炬花', build: mTorch, pal: 'torch', cell: 64, dens: 120, maxD: 180, lodD: 60, rule: (x, z, y, b, s) => b[1] > .3 && onLand(x, z, y) });
-fk({ n: '紫花', build: (s, l) => mDreamflower(s + 3, l), pal: 'violet', cell: 64, dens: 150, maxD: 260, lodD: 70, sc: [.55, 1.1], rule: (x, z, y, b, s) => b[1] > .35 && onLand(x, z, y) });
-fk({ n: '發光菌類', build: mGlowFungi, pal: 'mush', cell: 64, dens: 30, maxD: 160, lodD: 50, rule: (x, z, y, b, s) => b[0] > .5 && onLand(x, z, y) });
+fk({ n: '夜光草', build: (s, l) => mGrass(s, l), pal: 'grass', cell: 64, dens: 900, maxD: 125, lodD: 40, sc: [.7, 1.4], glowStep: 1, rule: (x, z, y, b, s) => onLand(x, z, y, .3) && s < .9 && !(flagAt(x, z) & 8 && y < 6) });
+fk({ n: '草原草', build: (s, l) => mGrass(s + 9, l, ATLAS_CELLS.grass, 1.1), pal: 'meadow', cell: 64, dens: 800, maxD: 150, lodD: 45, sc: [.8, 1.5], rule: (x, z, y, b, s) => b[0] < .35 && onLand(x, z, y, .5) && s < .6 });
+fk({ n: '火炬花', build: mTorch, pal: 'torch', cell: 128, dens: 120, maxD: 280, lodD: 70, rule: (x, z, y, b, s) => b[1] > .3 && onLand(x, z, y) });
+fk({ n: '紫花', build: (s, l) => mDreamflower(s + 3, l), pal: 'violet', cell: 128, dens: 170, maxD: 300, lodD: 75, sc: [.55, 1.1], rule: (x, z, y, b, s) => b[1] > .35 && onLand(x, z, y) });
+fk({ n: '發光菌類', build: mGlowFungi, pal: 'mush', cell: 128, dens: 60, maxD: 260, lodD: 60, rule: (x, z, y, b, s) => b[0] > .5 && onLand(x, z, y) });
 fk({ n: '分枝珊瑚', build: mCoralBranch, pal: 'coral', cell: 64, dens: 90, maxD: 260, lodD: 80, sc: [.8, 2.4], uw: 1, rule: (x, z, y, b, s) => y < -1.8 && y > -45 && b[3] > .2 });
 fk({ n: '暖色珊瑚', build: (s, l) => mCoralBranch(s + 7, l), pal: 'coralWarm', cell: 64, dens: 60, maxD: 240, lodD: 80, sc: [.8, 2], uw: 1, rule: (x, z, y, b, s) => y < -1.8 && y > -35 && b[3] > .3 });
 fk({ n: '海扇', build: mSeaFan, pal: 'coral', cell: 64, dens: 40, maxD: 220, lodD: 80, sc: [.7, 1.8], uw: 1, rule: (x, z, y, b, s) => y < -3 && y > -60 && b[3] > .15 });
@@ -141,7 +142,7 @@ const Flora = {
     for (const k of FK) {
       if (!k.cell) continue;
       if (shadowK !== undefined && (!k.shadow || shadowK > 1)) continue;
-      const C = k.cell, maxD = shadowK !== undefined ? Math.min(k.maxD * .35, Q.shadowDist * (shadowK ? .9 : .3)) : k.maxD * (k.cell === 64 ? Math.sqrt(Q.flora) : 1);
+      const C = k.cell, maxD = shadowK !== undefined ? Math.min(k.maxD * .35, Q.shadowDist * (shadowK ? .9 : .3)) : k.maxD * (k.cell < 256 ? Math.sqrt(Q.flora) : 1);
       const i0 = Math.floor((cam[0] - maxD) / C), i1 = Math.floor((cam[0] + maxD) / C), j0 = Math.floor((cam[2] - maxD) / C), j1 = Math.floor((cam[2] + maxD) / C);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const cx = (i + .5) * C, cz = (j + .5) * C, d = Math.hypot(cx - cam[0], cz - cam[2]) - C * .71;

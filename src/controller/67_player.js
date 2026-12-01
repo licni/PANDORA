@@ -17,7 +17,13 @@ const Player = {
     const d = sub(POI.herd, POI.spawn); this.human.yaw = Math.atan2(d[0], d[2]);
     Cam.yaw = this.human.yaw + Math.PI; Cam.pitch = -.08; Cam.distT = Cam.dist = 5.5;
     Input.onAction = (code, ev) => this.action(code, ev);
-    const vp = location.hash.match(/vp=(\d)/); if (vp) this.goView(+vp[1] - 1);
+    const vp = location.hash.match(/vp=(\d)/);
+    if (vp) this.goView(+vp[1] - 1);
+    else {
+      // 開場：自由攝影機，懸在林緣上方，望向浮空岩柱群與氣態巨行星（按 C 切回探索者）
+      this.prev = 'human'; this.setMode('free');
+      const o = OPENING; Cam.pos = [o.p[0], heightAt(o.p[0], o.p[2]) + o.p[1], o.p[2]]; Cam.yaw = o.yaw; Cam.pitch = o.pitch; Cam.speed = 22;
+    }
     this.frameUpdate(0);
   },
   controlled() { return this.mode === 'human' ? this.human : this.mode === 'ride' ? this.mount : this.mode === 'avatar' ? this.avatar : null; },

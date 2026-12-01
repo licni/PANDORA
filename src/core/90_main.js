@@ -196,6 +196,8 @@ async function boot() {
     Input.init($('gl')); UI.init();
     Player.init();
     Cam.matrices(Frame.w / Frame.h);
+    // 開場就有熱鬧的生態：先把相機周圍（偏前方）的族群補滿，不要等每秒補一群
+    for (let i = 0; i < 12; i++) Fauna.population();
     Terrain.prewarm(Cam.pos, Cam.planes, 60);
     // 先畫幾幀讓著色器編譯完成（植被也先產生相機附近的部分）
     Flora.unlimited = true;

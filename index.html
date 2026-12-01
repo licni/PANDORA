@@ -1612,7 +1612,9 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   grass = mix(grass, vec3f(0.02, 0.09, 0.11), sstep(0.55, 0.8, gn2.g) * 0.6);
   grass = mix(grass, vec3f(0.09, 0.05, 0.12), sstep(0.6, 0.85, gn.a) * 0.35);
   grass = mix(grass, vec3f(0.17, 0.16, 0.07), sstep(0.62, 0.88, gn2.b) * 0.45 + sstep(300.0, 700.0, wp.y) * 0.35);
-  let flr: vec3f = mix(vec3f(0.035, 0.05, 0.05), vec3f(0.09, 0.06, 0.09), gn.g) * (0.8 + 0.4 * gn2.r);
+  // 林床：以深青綠苔蘚為主，夾雜紫色落葉斑塊（遠看是一片植被，而不是裸土）
+  var flr: vec3f = mix(vec3f(0.02, 0.07, 0.055), vec3f(0.05, 0.1, 0.06), gn.g) * (0.8 + 0.4 * gn2.r);
+  flr = mix(flr, vec3f(0.07, 0.04, 0.08), sstep(0.55, 0.75, gn2.b) * 0.6);
   var c: vec3f = mix(grass, flr, sat(m.z * 1.2));
   // 地表細節：落葉與土壤的小尺度明暗（借用岩石紋理的高頻通道）
   c = c * (0.62 + 0.55 * r2.b * fade1 + 0.35 * (r3.b - 0.5) * fade2);
@@ -2295,7 +2297,17 @@ fn frag(v: VOut) -> vec4f {
     em = d.pg.rgb * d.pg.w * (v.aux.y * (pat * 0.6 + 0.4) + dots * 0.8) * glowK * pulse;
     rough = 0.62; tr = 0.12;
     let ir: f32 = pow(1.0 - abs(dot(N, V)), 3.0) * d.pb.w; alb = alb + vec3f(0.08, 0.12, 0.25) * ir;
+    // 皮膚細部明暗（細鱗與皺褶）
+    alb = alb * (0.84 + 0.32 * nz(v.uv * vec2f(90.0, 30.0) + vec2f(seed * 5.0, 0.0)).g);
+    // 背側的螢光雀斑：點狀發光，每隻個體分布不同、各自緩慢明滅
+    let fr: vec2f = v.uv * vec2f(70.0, 26.0) + vec2f(seed * 13.0, 0.0);
+    let fh: f32 = hash12(floor(fr));
+    let frk: f32 = sstep(0.3, 0.12, length(fract(fr) - 0.5 + (hash22(floor(fr)) - 0.5) * 0.4)) * step(0.62, fh) * (1.0 - v.col.r);
+    em = em + d.pg.rgb * d.pg.w * frk * glowK * (0.5 + 0.5 * sin(t * 1.3 + fh * 30.0)) * 0.9;
   }
+  // 輪廓微光：暮光與夜晚時生物的邊緣帶一圈自身發光色，剪影更清楚
+  let rimK: f32 = pow(1.0 - abs(dot(N, V)), 4.0);
+  em = em + d.pg.rgb * d.pg.w * rimK * glowK * 0.16;
   var s: Surf = mkSurf(alb, N); s.rough = rough; s.f0 = f0; s.tr = tr; s.trC = trC; s.em = em; s.ao = v.col.a;
   s.sh = shadowAt(v.wp, N);
   return vec4f(applyFog(shade(s, v.wp), v.wp), 1.0);
@@ -3622,17 +3634,18 @@ fk({ n: '發光孢子樹', build: mSporeTree, pal: 'spore', cell: 256, dens: 18,
 fk({ n: '紅樹林', build: mMangrove, pal: 'forest', cell: 256, dens: 30, maxD: 2000, lodD: 350, farD: 800, shadow: 1, sink: 0, rule: (x, z, y, b, s) => y < 1.5 && y > -2.5 && z > 1300 && x - coastX(z) > -80 });
 fk({ n: '棕櫚', build: mPalm, pal: 'palm', cell: 256, dens: 26, maxD: 1800, lodD: 300, farD: 700, shadow: 1, rule: (x, z, y, b, s) => (flagAt(x, z) & 8) && y > 1.5 && y < 14 && s < .4 });
 fk({ n: '巨石', build: mBoulder, pal: 'rock', cell: 256, dens: 14, maxD: 2500, lodD: 500, sc: [2, 9], shadow: 1, sink: 2, sway: 0, rule: (x, z, y, b, s) => (b[1] > .2 || x > 700) && onLand(x, z, y) && R.ch(.6) });
-fk({ n: '灌木', build: mBush, pal: 'forest', cell: 64, dens: 24, maxD: 420, lodD: 140, sc: [.7, 1.6], rule: (x, z, y, b, s) => onLand(x, z, y) && s < .7 && R.ch(.3 + b[0] * .7) });
-fk({ n: '感應蕨類', build: mFern, pal: 'fern', cell: 64, dens: 70, maxD: 260, lodD: 90, sc: [.7, 1.8], retract: 1, rule: (x, z, y, b, s) => b[0] > .25 && onLand(x, z, y) && s < .7 });
-fk({ n: '燈籠花', build: mGlowcap, pal: 'glowcap', cell: 64, dens: 14, maxD: 220, lodD: 70, rule: (x, z, y, b, s) => b[0] > .4 && onLand(x, z, y) });
-fk({ n: '捕食植物', build: mHungerbloom, pal: 'hunger', cell: 64, dens: 6, maxD: 220, lodD: 70, sc: [.9, 2], rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
-fk({ n: '夢幻花', build: mDreamflower, pal: 'dream', cell: 64, dens: 24, maxD: 300, lodD: 80, sc: [.8, 1.8], rule: (x, z, y, b, s) => onLand(x, z, y) && (b[1] > .25 || b[0] > .5) });
+// 林下與草原的中景植被用 128 m 格（dens 仍以每 64² m 計），拉遠距離但不讓繪製次數暴增
+fk({ n: '灌木', build: mBush, pal: 'forest', cell: 128, dens: 55, maxD: 650, lodD: 160, sc: [.9, 2.2], rule: (x, z, y, b, s) => onLand(x, z, y) && s < .7 && R.ch(.3 + b[0] * .7) });
+fk({ n: '感應蕨類', build: mFern, pal: 'fern', cell: 128, dens: 140, maxD: 380, lodD: 100, sc: [.8, 2], retract: 1, rule: (x, z, y, b, s) => b[0] > .25 && onLand(x, z, y) && s < .7 });
+fk({ n: '燈籠花', build: mGlowcap, pal: 'glowcap', cell: 128, dens: 30, maxD: 320, lodD: 80, rule: (x, z, y, b, s) => b[0] > .4 && onLand(x, z, y) });
+fk({ n: '捕食植物', build: mHungerbloom, pal: 'hunger', cell: 128, dens: 12, maxD: 300, lodD: 80, sc: [.9, 2], rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
+fk({ n: '夢幻花', build: mDreamflower, pal: 'dream', cell: 128, dens: 30, maxD: 340, lodD: 90, sc: [.8, 1.8], rule: (x, z, y, b, s) => onLand(x, z, y) && (b[1] > .25 || b[0] > .5) });
 fk({ n: '螺旋植物', build: mSpiral, pal: 'spiral', cell: 64, dens: 8, maxD: 260, lodD: 80, sc: [.8, 1.6], retract: 2, rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
-fk({ n: '夜光草', build: (s, l) => mGrass(s, l), pal: 'grass', cell: 64, dens: 900, maxD: 75, lodD: 35, sc: [.7, 1.4], glowStep: 1, rule: (x, z, y, b, s) => onLand(x, z, y, .3) && s < .9 && !(flagAt(x, z) & 8 && y < 6) });
-fk({ n: '草原草', build: (s, l) => mGrass(s + 9, l, ATLAS_CELLS.grass, 1.1), pal: 'meadow', cell: 64, dens: 700, maxD: 90, lodD: 40, sc: [.8, 1.5], rule: (x, z, y, b, s) => b[0] < .35 && onLand(x, z, y, .5) && s < .6 });
-fk({ n: '火炬花', build: mTorch, pal: 'torch', cell: 64, dens: 120, maxD: 180, lodD: 60, rule: (x, z, y, b, s) => b[1] > .3 && onLand(x, z, y) });
-fk({ n: '紫花', build: (s, l) => mDreamflower(s + 3, l), pal: 'violet', cell: 64, dens: 150, maxD: 260, lodD: 70, sc: [.55, 1.1], rule: (x, z, y, b, s) => b[1] > .35 && onLand(x, z, y) });
-fk({ n: '發光菌類', build: mGlowFungi, pal: 'mush', cell: 64, dens: 30, maxD: 160, lodD: 50, rule: (x, z, y, b, s) => b[0] > .5 && onLand(x, z, y) });
+fk({ n: '夜光草', build: (s, l) => mGrass(s, l), pal: 'grass', cell: 64, dens: 900, maxD: 125, lodD: 40, sc: [.7, 1.4], glowStep: 1, rule: (x, z, y, b, s) => onLand(x, z, y, .3) && s < .9 && !(flagAt(x, z) & 8 && y < 6) });
+fk({ n: '草原草', build: (s, l) => mGrass(s + 9, l, ATLAS_CELLS.grass, 1.1), pal: 'meadow', cell: 64, dens: 800, maxD: 150, lodD: 45, sc: [.8, 1.5], rule: (x, z, y, b, s) => b[0] < .35 && onLand(x, z, y, .5) && s < .6 });
+fk({ n: '火炬花', build: mTorch, pal: 'torch', cell: 128, dens: 120, maxD: 280, lodD: 70, rule: (x, z, y, b, s) => b[1] > .3 && onLand(x, z, y) });
+fk({ n: '紫花', build: (s, l) => mDreamflower(s + 3, l), pal: 'violet', cell: 128, dens: 170, maxD: 300, lodD: 75, sc: [.55, 1.1], rule: (x, z, y, b, s) => b[1] > .35 && onLand(x, z, y) });
+fk({ n: '發光菌類', build: mGlowFungi, pal: 'mush', cell: 128, dens: 60, maxD: 260, lodD: 60, rule: (x, z, y, b, s) => b[0] > .5 && onLand(x, z, y) });
 fk({ n: '分枝珊瑚', build: mCoralBranch, pal: 'coral', cell: 64, dens: 90, maxD: 260, lodD: 80, sc: [.8, 2.4], uw: 1, rule: (x, z, y, b, s) => y < -1.8 && y > -45 && b[3] > .2 });
 fk({ n: '暖色珊瑚', build: (s, l) => mCoralBranch(s + 7, l), pal: 'coralWarm', cell: 64, dens: 60, maxD: 240, lodD: 80, sc: [.8, 2], uw: 1, rule: (x, z, y, b, s) => y < -1.8 && y > -35 && b[3] > .3 });
 fk({ n: '海扇', build: mSeaFan, pal: 'coral', cell: 64, dens: 40, maxD: 220, lodD: 80, sc: [.7, 1.8], uw: 1, rule: (x, z, y, b, s) => y < -3 && y > -60 && b[3] > .15 });
@@ -3723,7 +3736,7 @@ const Flora = {
     for (const k of FK) {
       if (!k.cell) continue;
       if (shadowK !== undefined && (!k.shadow || shadowK > 1)) continue;
-      const C = k.cell, maxD = shadowK !== undefined ? Math.min(k.maxD * .35, Q.shadowDist * (shadowK ? .9 : .3)) : k.maxD * (k.cell === 64 ? Math.sqrt(Q.flora) : 1);
+      const C = k.cell, maxD = shadowK !== undefined ? Math.min(k.maxD * .35, Q.shadowDist * (shadowK ? .9 : .3)) : k.maxD * (k.cell < 256 ? Math.sqrt(Q.flora) : 1);
       const i0 = Math.floor((cam[0] - maxD) / C), i1 = Math.floor((cam[0] + maxD) / C), j0 = Math.floor((cam[2] - maxD) / C), j1 = Math.floor((cam[2] + maxD) / C);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const cx = (i + .5) * C, cz = (j + .5) * C, d = Math.hypot(cx - cam[0], cz - cam[2]) - C * .71;
@@ -4006,7 +4019,7 @@ regSpecies({
   desc: '修長的六足奔跑者，頸部高舉、尾巴平衡。性情溫順，可作為主要地面座騎。頭部兩條感應觸鬚能與騎乘者建立連結。',
   mv: { walk: 2.4, trot: 6, run: 13, sprint: 21, turn: 2.4, accel: 6, hip: 1.62, stride: 1.7 },
   pal: { pa: C3(0x3a4f6e), pb: C3(0x9ab0b8), pc: C3(0x2e8fa8), pg: [.1, .85, 1], gi: 1.6, ptype: 1, irid: .5, bump: 1 },
-  rad: 1.1, eye: [0, .1, .25], mount: [0, .55, .15], ai: 'herd', gait: 'hex', pop: { n: 6, group: 6, habitat: 'forestEdge' },
+  rad: 1.1, eye: [0, .1, .25], mount: [0, .55, .15], ai: 'herd', gait: 'hex', pop: { n: 18, group: 6, habitat: 'forestEdge' },
   build(lod) {
     const o = {
       front: [[0, 1.75], [.7, 1.82], [1.35, 1.9], [1.75, 2.35], [2.0, 2.9], [2.2, 3.15], [2.65, 3.05], [2.95, 2.9]],
@@ -4039,7 +4052,7 @@ regSpecies({
   desc: '群居的六足草食獸，背上一排會發光的骨板用來溝通與警示。成群移動，在水邊飲水，遇到掠食者會一起奔逃。',
   mv: { walk: 1.8, trot: 4.5, run: 9, sprint: 13, turn: 1.6, accel: 4, hip: 1.25, stride: 1.4 },
   pal: { pa: C3(0x5a5466), pb: C3(0xa89a8c), pc: C3(0xb06ad8), pg: [.75, .35, 1], gi: 2.2, ptype: 2, irid: .2, bump: 1.4 },
-  rad: 1.4, eye: [0, .2, .2], mount: [0, .75, -.1], ai: 'herd', gait: 'hex', pop: { n: 14, group: 7, habitat: 'meadow' },
+  rad: 1.4, eye: [0, .2, .2], mount: [0, .75, -.1], ai: 'herd', gait: 'hex', pop: { n: 40, group: 8, habitat: 'meadow' },
   build(lod) {
     const o = {
       front: [[0, 1.5], [.8, 1.6], [1.6, 1.55], [2.1, 1.35], [2.5, 1.15], [2.85, .95], [3.1, .85]],
@@ -4066,7 +4079,7 @@ regSpecies({
   desc: '六足的森林掠食者，身體修長柔韌，擅長潛伏後短距離爆發衝刺。會巡邏領地、追捕草食獸，飽食後休息一段時間。',
   mv: { walk: 2, trot: 5, run: 14, sprint: 24, turn: 3.2, accel: 9, hip: 1.25, stride: 1.6 },
   pal: { pa: C3(0x3c2f4a), pb: C3(0x8a7a8c), pc: C3(0x9a4ad8), pg: [.7, .3, 1], gi: 1.4, ptype: 3, irid: .4, bump: 1.2 },
-  rad: 1.0, eye: [0, .1, .2], mount: [0, .5, 0], ai: 'predator', gait: 'hex', pop: { n: 4, group: 1, habitat: 'forest' },
+  rad: 1.0, eye: [0, .1, .2], mount: [0, .5, 0], ai: 'predator', gait: 'hex', pop: { n: 10, group: 1, habitat: 'forest' },
   build(lod) {
     const o = {
       front: [[0, 1.3], [.6, 1.35], [1.2, 1.3], [1.6, 1.38], [1.95, 1.4], [2.35, 1.3]],
@@ -4089,7 +4102,7 @@ regSpecies({
   desc: '甲殼上長著礦物水晶的蟹類，在沙灘與礁岩間覓食碎屑。受驚時橫向急逃，可以在淺水中行走。',
   mv: { walk: .6, trot: 1.4, run: 2.6, sprint: 3.4, turn: 3, accel: 6, hip: .32, stride: .35, amphib: 1 },
   pal: { pa: C3(0x7a5a8a), pb: C3(0xc8a0a0), pc: C3(0x8ad0ff), pg: [.5, .8, 1], gi: 1.5, ptype: 2, irid: .6, bump: 1 },
-  rad: .5, eye: [0, .12, .2], ai: 'critter', gait: 'oct', pop: { n: 20, group: 5, habitat: 'beach' },
+  rad: .5, eye: [0, .12, .2], ai: 'critter', gait: 'oct', pop: { n: 40, group: 6, habitat: 'beach' },
   build(lod) {
     const o = {
       front: [[0, .38], [.2, .4], [.38, .36], [.45, .3]], tail: [[0, .38], [-.2, .37], [-.32, .33]],
@@ -4112,7 +4125,7 @@ regSpecies({
   desc: '有羽狀外鰓與腳蹼的兩棲動物，在河岸與淺水之間活動。在水中以長尾擺動推進，上岸後四足爬行。',
   mv: { walk: .7, trot: 1.6, run: 3, sprint: 4, turn: 2.6, accel: 5, hip: .3, stride: .4, amphib: 1, swim: 2.5 },
   pal: { pa: C3(0x3d7a7a), pb: C3(0xd0c890), pc: C3(0xff7ad8), pg: [.2, .9, 1], gi: 1.4, ptype: 2, irid: .7, bump: .8 },
-  rad: .5, eye: [0, .1, .1], ai: 'amphib', gait: 'quad', pop: { n: 10, group: 3, habitat: 'shore' },
+  rad: .5, eye: [0, .1, .1], ai: 'amphib', gait: 'quad', pop: { n: 24, group: 4, habitat: 'shore' },
   build(lod) {
     const o = {
       front: [[0, .32], [.25, .34], [.45, .33], [.6, .32], [.72, .28]], tail: [[0, .32], [-.25, .3], [-.5, .27], [-.75, .24], [-1.0, .22]],
@@ -4124,6 +4137,75 @@ regSpecies({
     const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
     const head = R.fr[R.fr.length - 1];
     cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .09 + q[0] * .035, .4 + q[1] * .035, .62 + q[2] * .035], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); for (let k = 0; k < 3; k++) g.sheet(3, 2, (u, v) => ({ p: [sd * (.12 + u * .16), .36 + k * .05 + u * .06, .5 - k * .03 - u * .05 + v * .05], col: [0, 0, 0, 1], aux: [14, .8, u, v] })); } });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
+});
+/* ── 發光角鹿 Neravi：修長四肢、高舉的頸、分枝狀發光長角，背脊一列螢光點，成群在草原奔跑 ── */
+regSpecies({
+  id: 'neravi', name: '發光角鹿', en: 'Neravi', cat: '地面草食生物', habitat: '林緣草地、草原', size: 2.4, loco: 'walk',
+  desc: '輕盈的四足草食獸，頭上一對分枝狀長角會隨心跳發出青藍色光。成群在草原與林緣吃草，受驚時整群跳躍奔逃，夜裡遠遠就能看到一片移動的光角。',
+  mv: { walk: 1.6, trot: 4.2, run: 10, sprint: 15, turn: 2.8, accel: 7, hip: 1.18, stride: 1.15 },
+  pal: { pa: C3(0x5e4e78), pb: C3(0xd8ccc0), pc: C3(0x4ad0ff), pg: [.3, .85, 1], gi: 1.4, ptype: 2, irid: .35, bump: .8 },
+  rad: .55, eye: [0, .1, .15], ai: 'herd', gait: 'quad', pop: { n: 24, group: 6, habitat: 'meadow' },
+  build(lod) {
+    const o = {
+      front: [[0, 1.3], [.45, 1.36], [.85, 1.4], [1.05, 1.62], [1.2, 1.92], [1.32, 2.12], [1.55, 2.16], [1.78, 2.06]],
+      tail: [[0, 1.3], [-.35, 1.32], [-.6, 1.22], [-.75, 1.08]],
+      legs: [{ z: .78, x: .17, hy: 1.2, upper: .6, lower: .6, foot: .1, pole: -1, splay: .03 }, { z: -.12, x: .17, hy: 1.22, upper: .62, lower: .62, foot: .1, pole: 1, splay: .03 }],
+      profF: t => { const neck = sstep(.33, .45, t), head = sstep(.78, .86, t); let w = mix(.27 + .03 * Math.sin(Math.min(t / .33, 1) * Math.PI), .085, neck); w = mix(w, .1, head); if (t > .92) w *= 1 - (t - .92) * 9; return [Math.max(w * .9, .015), Math.max(w * 1.15, .015)]; },
+      profT: t => { const w = .2 * (1 - t) + .02; return [w * .8, w]; },
+      glowF: (t, a) => t < .42 && Math.cos(a) > .55 && Math.sin(t * 70) > .5 ? 1 : 0,
+      legR: t => (t < .1 ? .1 : t < .45 ? .065 - t * .03 : t < .85 ? .035 : .04),
+    };
+    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    const head = R.fr[R.fr.length - 1];
+    cb.rigid(head, g => {
+      for (const sd of [-1, 1]) {
+        g.blob(1, q => ({ p: [sd * .085 + q[0] * .03, 2.2 + q[1] * .03, 1.7 + q[2] * .03], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
+        g.sheet(3, 2, (u, v) => ({ p: [sd * (.07 + u * .16), 2.24 + u * .08 + v * .05, 1.52 - u * .1 + v * .04], col: [0, 0, 0, 1], aux: [14, .4, u, v] }));
+        // 分枝狀發光長角：主幹向後上方彎，沿途長出向前的分叉
+        const beam = [[sd * .05, 2.25, 1.56], [sd * .15, 2.48, 1.47], [sd * .25, 2.72, 1.39], [sd * .3, 2.95, 1.3], [sd * .27, 3.16, 1.22]];
+        g.tube(beam, [.034, .028, .022, .015, .006], lod ? 4 : 6, { col: () => [0, 0, 0, 1], aux: () => [3, 1, 0, 0] });
+        for (let k = 1; k < 4; k++) { const b = beam[k], L = .26 - k * .04; g.tube([b, [b[0] + sd * .05, b[1] + L * .7, b[2] + L * .65], [b[0] + sd * .07, b[1] + L * 1.05, b[2] + L * .7]], [.016, .009, .003], lod ? 3 : 5, { col: () => [0, 0, 0, 1], aux: () => [3, 1, 0, 0] }); }
+      }
+    });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
+});
+/* ── 重甲犀獸 Korun：一片片重疊的背甲、鼻端巨角與額上短角，粗壯四肢，甲殼縫隙透出琥珀微光 ── */
+regSpecies({
+  id: 'korun', name: '重甲犀獸', en: 'Korun Plateback', cat: '地面草食生物', habitat: '林緣草地、草原', size: 5.6, loco: 'walk',
+  desc: '全身覆蓋多層重疊甲殼的重型草食獸，鼻端一根巨大犄角、額上兩支短角。步伐緩慢沉重，遇到威脅時低頭以角衝撞。甲殼縫隙在入夜後透出琥珀色微光。',
+  mv: { walk: 1.1, trot: 2.6, run: 5.5, sprint: 8, turn: 1.0, accel: 2.4, hip: 1.32, stride: 1.05 },
+  pal: { pa: C3(0x4c4a56), pb: C3(0x9a9080), pc: C3(0xc89058), pg: [1, .62, .25], gi: 1.5, ptype: 1, irid: .15, bump: 1.8 },
+  rad: 1.6, eye: [0, .1, .2], ai: 'herd', gait: 'quad', pop: { n: 10, group: 3, habitat: 'meadow' },
+  build(lod) {
+    const o = {
+      front: [[0, 1.75], [.8, 1.85], [1.5, 1.8], [2.0, 1.6], [2.35, 1.4], [2.7, 1.25], [2.95, 1.2]],
+      tail: [[0, 1.75], [-.7, 1.68], [-1.3, 1.45], [-1.75, 1.2], [-2.05, 1.0]],
+      legs: [{ z: 1.35, x: .5, hy: 1.35, upper: .66, lower: .62, foot: .3, pole: -1, splay: .14 }, { z: -.45, x: .52, hy: 1.4, upper: .7, lower: .64, foot: .3, pole: 1, splay: .14 }],
+      profF: t => { let w = t < .5 ? .86 + .08 * Math.sin(t / .5 * Math.PI) : mix(.62, .36, sstep(.5, .85, t)); if (t > .9) w *= 1 - (t - .9) * 7; return [Math.max(w, .04), Math.max(w * .92, .04)]; },
+      profT: t => { const w = .72 * (1 - t) + .05; return [w, w * .9]; },
+      shapeF: (t, a) => 1 + .06 * Math.max(0, Math.cos(a)),
+      legR: t => (t < .1 ? .3 : t < .45 ? .22 : t < .85 ? .17 : .19),
+    };
+    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    // 背甲：沿脊椎由尾到肩一片片弧形甲殼（前後重疊），後緣有一道發光縫
+    const bones = [...R.tl.slice(1).reverse(), 'pelvis', ...R.fr.slice(1, 4)];
+    bones.forEach((b, i) => cb.rigid(b, g => {
+      const p = R.rig.b[R.rig.i(b)].pos, z = p[2];
+      const w = z >= 0 ? o.profF(Math.min(z / 2.95, 1))[0] : o.profT(Math.min(-z / 2.05, 1))[0], r = w * 1.12 + .04, L = .5 + w * .35;
+      g.sheet(lod ? 5 : 10, lod ? 2 : 3, (u, v) => { const ph = mix(.08, .92, u) * Math.PI; return { p: [Math.cos(ph) * r, p[1] + Math.sin(ph) * r * .96 + (1 - v) * .05, z - L * .45 + v * L + Math.sin(ph) * .08], col: [0, 0, 0, 1], aux: [10, 0, u, v] }; });
+      if (!lod) g.sheet(8, 1, (u, v) => { const ph = mix(.12, .88, u) * Math.PI, rr = r - .03; return { p: [Math.cos(ph) * rr, p[1] + Math.sin(ph) * rr * .96, z - L * .45 - .02 + v * .06], col: [0, 0, 0, 1], aux: [3, .5, 0, 0] }; });
+    }));
+    const head = R.fr[R.fr.length - 1];
+    cb.rigid(head, g => {
+      g.tube([[0, 1.42, 2.88], [0, 1.72, 3.1], [0, 2.02, 3.18], [0, 2.22, 3.12]], [.14, .09, .045, .008], lod ? 5 : 8, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] });
+      for (const sd of [-1, 1]) {
+        g.tube([[sd * .2, 1.58, 2.5], [sd * .34, 1.8, 2.44], [sd * .42, 1.95, 2.3]], [.065, .035, .006], lod ? 4 : 6, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] });
+        g.blob(1, q => ({ p: [sd * .3 + q[0] * .04, 1.42 + q[1] * .04, 2.6 + q[2] * .04], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
+      }
+    });
     return { rig: R.rig, geo: cb.finish(), R };
   },
 });
@@ -4163,7 +4245,7 @@ regSpecies({
   desc: '能長途飛行的共生座騎，翼膜半透明且帶虹彩，尾端有數條發光尾帶。可騎乘，擅長振翅爬升與長距離滑翔。',
   mv: { cruise: 22, max: 46, min: 9, turn: 1.25, climb: 9, mass: 1, flap: 2.4, glide: .9 },
   pal: { pa: C3(0x3b5a8a), pb: C3(0xd8d0c4), pc: C3(0xb8a8ff), pg: [.5, .7, 1], gi: 1.3, ptype: 1, irid: .9, bump: .7, tr: 1.4 },
-  rad: 1.6, eye: [0, .15, .1], mount: [0, .42, .55], ai: 'flyer', pop: { n: 8, group: 1, habitat: 'islands' },
+  rad: 1.6, eye: [0, .15, .1], mount: [0, .42, .55], ai: 'flyer', pop: { n: 18, group: 1, habitat: 'islands' },
   build(lod) {
     return wyvern(lod, {
       s: 1, front: [[0, 0], [.6, .05], [1.15, .1], [1.55, .28], [1.95, .42], [2.45, .42], [2.95, .3]], tail: [[0, 0], [-.6, -.02], [-1.3, 0], [-2.0, .03], [-2.7, .06], [-3.3, .08]],
@@ -4212,7 +4294,7 @@ regSpecies({
   desc: '四片透明翅膀的授粉昆蟲，以極高頻率振翅，能在花前懸停，用長口器取食花蜜，夜間翅膀帶有微光。',
   mv: { cruise: 2.5, max: 7, min: 0, turn: 6, climb: 3, mass: .001 },
   pal: { pa: C3(0x2a4a5a), pb: C3(0xd8c060), pc: C3(0xb0f0ff), pg: [.4, 1, .9], gi: 1.5, ptype: 1, irid: 1, bump: .3, tr: 1.8 },
-  rad: .05, eye: [0, .006, .01], ai: 'insect', pop: { n: 14, group: 1, habitat: 'flowers' }, lod: { d1: 20, cull: 140 },
+  rad: .05, eye: [0, .006, .01], ai: 'insect', pop: { n: 36, group: 3, habitat: 'flowers' }, lod: { d1: 20, cull: 140 },
   build(lod) {
     const rig = new Rig(); rig.add('thorax', -1, [0, 0, 0]); rig.add('head', 'thorax', [0, .004, .03]); rig.add('abd', 'thorax', [0, 0, -.02]);
     for (const [n, sd, z] of [['wl0', -1, .008], ['wr0', 1, .008], ['wl1', -1, -.008], ['wr1', 1, -.008]]) rig.add(n, 'thorax', [sd * .01, .008, z]);
@@ -4220,6 +4302,35 @@ regSpecies({
     cb.sweep(['head', 'thorax', 'abd', [0, -.004, -.075]], lod ? 6 : 14, lod ? 6 : 10, t => { const r = t < .25 ? .009 : t < .4 ? .006 : .011 * Math.sin(Math.PI * Math.min(1, (t - .35) / .65)) + .002; return [r, r]; }, { col: (t) => [t > .4 ? .7 : 0, 0, 0, 1], aux: (t) => [10, t > .5 && (t * 12 % 1) < .3 ? .6 : 0, 0, 0] });
     cb.rigid('head', g => { g.tube([[0, .002, .04], [0, -.004, .07], [0, -.01, .085]], [.0015, .001, .0005], 4, { col: () => [0, 0, 0, 1], aux: () => [13, 0, 0, 0] }); for (const sd of [-1, 1]) g.blob(1, q => ({ p: [sd * .007 + q[0] * .005, .006 + q[1] * .005, .036 + q[2] * .005], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); });
     for (const [n, sd, L, ang] of [['wl0', -1, .075, .15], ['wr0', 1, .075, .15], ['wl1', -1, .06, .55], ['wr1', 1, .06, .55]]) cb.rigid(n, g => { const b = rig.b[rig.i(n)].pos; g.sheet(lod ? 3 : 6, lod ? 2 : 4, (u, v) => { const w = Math.sin(Math.PI * u) * .022 * (1 - u * .4); return { p: [b[0] + sd * u * L, b[1] + u * .01, b[2] - u * L * ang + (v - .5) * w], col: [0, 0, 0, 1], aux: [11, .7, u, v] }; }); });
+    return { rig, geo: cb.finish() };
+  },
+});
+/* ── 發光飛蛾 Lumen Moth：寬大半透明的翅膀、發光眼斑與翅脈、羽狀觸角；黃昏後才出來活動 ── */
+regSpecies({
+  id: 'glowmoth', name: '發光飛蛾', en: 'Lumen Moth', cat: '昆蟲及微型生物', habitat: '巨木森林、花叢（夜間）', size: .3, span: .46, loco: 'hover', noct: 1,
+  desc: '翅膀寬大半透明的夜行飛蛾，翅面有會發光的眼斑與翅脈。白天停在林下，黃昏後成群飛出，聚集在發光植物周圍緩慢拍翅。',
+  mv: { cruise: 1.3, max: 3.6, min: 0, turn: 3.2, climb: 1.6, mass: .003, hz: 13 },
+  pal: { pa: C3(0x3a2e4e), pb: C3(0x9a80c8), pc: C3(0x4a6aa8), pg: [.55, .8, 1], gi: 2.2, ptype: 1, irid: 1, bump: .3, tr: .9 },
+  rad: .12, eye: [0, .02, .03], ai: 'insect', pop: { n: 30, group: 3, habitat: 'flowers' }, lod: { d1: 30, cull: 220 },
+  build(lod) {
+    const rig = new Rig(); rig.add('thorax', -1, [0, 0, 0]); rig.add('head', 'thorax', [0, .006, .035]); rig.add('abd', 'thorax', [0, 0, -.025]);
+    for (const [n, sd, z] of [['wl0', -1, .01], ['wr0', 1, .01], ['wl1', -1, -.012], ['wr1', 1, -.012]]) rig.add(n, 'thorax', [sd * .014, .01, z]);
+    const cb = new CB(rig);
+    cb.sweep(['head', 'thorax', 'abd', [0, -.006, -.11]], lod ? 6 : 14, lod ? 6 : 10, t => { const r = t < .22 ? .014 : t < .38 ? .012 : .017 * Math.sin(Math.PI * Math.min(1, (t - .3) / .7)) + .003; return [r, r]; }, { col: t => [t > .4 ? .6 : .2, 0, 0, 1], aux: t => [9, t > .5 && (t * 10 % 1) < .25 ? .7 : 0, 0, 0] });
+    cb.rigid('head', g => {
+      for (const sd of [-1, 1]) {
+        g.blob(1, q => ({ p: [sd * .009 + q[0] * .007, .008 + q[1] * .007, .045 + q[2] * .007], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
+        g.tube([[sd * .005, .014, .048], [sd * .025, .04, .07], [sd * .045, .055, .08]], [.0018, .0014, .0008], 4, { col: () => [0, 0, 0, 1], aux: () => [14, .6, 0, 0] });
+        if (!lod) for (let k = 1; k < 6; k++) { const t = k / 6, b = [sd * (.005 + .04 * t), .014 + .041 * t, .048 + .032 * t]; g.tube([b, [b[0] + sd * .008, b[1] + .004, b[2] - .006]], [.0007, .0003], 3, { col: () => [0, 0, 0, 1], aux: () => [14, .6, 0, 0] }); }
+      }
+    });
+    // 前翅寬大、後翅較圓；每片翅膀上一個發光眼斑
+    for (const [n, sd, L, sw, ch, fore] of [['wl0', -1, .23, .25, .13, 1], ['wr0', 1, .23, .25, .13, 1], ['wl1', -1, .16, .75, .11, 0], ['wr1', 1, .16, .75, .11, 0]]) cb.rigid(n, g => {
+      const b = rig.b[rig.i(n)].pos;
+      g.sheet(lod ? 4 : 9, lod ? 3 : 6, (u, v) => { const c = Math.sin(Math.PI * (u * .82 + .18)) * ch * (1 - u * .15); return { p: [b[0] + sd * u * L, b[1] + u * .015 + Math.sin(v * Math.PI) * .004, b[2] - u * L * sw + (v - (fore ? .35 : .5)) * c], col: [0, 0, 0, 1], aux: [11, .85, u, v] }; });
+      const ep = [b[0] + sd * L * .62, b[1] + .013, b[2] - L * .62 * sw - (fore ? .012 : 0)], r0 = fore ? .02 : .016;
+      g.blob(1, q => ({ p: [ep[0] + q[0] * r0, ep[1] + q[1] * .003, ep[2] + q[2] * r0], col: [0, 0, 0, 1], aux: [3, 1, 0, 0] }));
+    });
     return { rig, geo: cb.finish() };
   },
 });
@@ -4285,7 +4396,7 @@ regSpecies({
   desc: '翼鰭寬大透明、帶有流動發光紋的魟類，成群在礁區上方滑翔般游動，以頭鰭把浮游生物導入口中。',
   mv: { cruise: 4, max: 11, min: 0, turn: .35, climb: 2, mass: 50, swim: 1, ray: 1 },
   pal: { pa: C3(0x2a3a6a), pb: C3(0xc0c8e8), pc: C3(0x8a9aff), pg: [.5, .6, 1], gi: 2, ptype: 1, irid: .8, bump: .5, tr: 1.6 },
-  rad: 6, eye: [0, .5, .3], ai: 'school', pop: { n: 6, group: 3, habitat: 'reefDeep' }, lod: { d1: 400, cull: 3000 },
+  rad: 6, eye: [0, .5, .3], ai: 'school', pop: { n: 15, group: 3, habitat: 'reefDeep' }, lod: { d1: 400, cull: 3000 },
   build(lod) {
     const s = 3.2, S = [[3.0, 0], [2.2, .05], [1.2, .1], [.2, .08], [-.8, .05], [-1.8, 0], [-3.2, 0], [-5.5, 0]].map(p => [p[0] * s, p[1] * s]);
     const R = swimRig({ spine: S, root: 3, fins: [{ z: 1.2 * s, x: .5 * s, y: 0, len: 4.4 * s, sweep: .55 }] });
@@ -4336,7 +4447,7 @@ regSpecies({
   desc: '近乎透明的鐘形水母，靠傘的收縮推進，細長觸手帶有藍紫色冷光，隨海流漂浮。',
   mv: { cruise: .5, max: 1.6, min: 0, turn: .8, climb: 1, mass: .5, pulse: 1.2 },
   pal: { pa: C3(0x8ab0ff), pb: C3(0xf0e0ff), pc: C3(0xb8c8ff), pg: [.55, .5, 1], gi: 2.4, ptype: 1, irid: 1, bump: 0, tr: 2, jelly: 1 },
-  rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 16, group: 4, habitat: 'reef' },
+  rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 40, group: 6, habitat: 'reef' },
   build(lod) { return jellyBody(lod, 1, 8, 3.2, 4); },
 });
 regSpecies({
@@ -4344,7 +4455,7 @@ regSpecies({
   desc: '以充氣的傘狀氣囊漂浮在空中的水母狀生物，緩慢升降，濾食空中浮游生物，夜晚群聚時發出粉紫色光芒。',
   mv: { cruise: .7, max: 2, min: 0, turn: .6, climb: 1, mass: .3, pulse: .8 },
   pal: { pa: C3(0xd8a0ff), pb: C3(0xfff0f8), pc: C3(0xffb0e8), pg: [1, .5, .9], gi: 2.4, ptype: 1, irid: 1, bump: 0, tr: 2, jelly: 1 },
-  rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 14, group: 5, habitat: 'islandsAir' },
+  rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 40, group: 6, habitat: 'islandsAir' },
   build(lod) { return jellyBody(lod, 1.1, 10, 2.6, 3); },
 });
 /* ── 人形探索者（玩家） ── */
@@ -4483,7 +4594,7 @@ const Anim = {
     P.solve(e.pos, qEuler(e.yaw, e.pitch, e.roll), s);
   },
   hover(e, sp, dt) {
-    const P = e.pose, s = e.scale, t = Frame.t * 55 + e.seed * 9;
+    const P = e.pose, s = e.scale, t = Frame.t * (sp.mv.hz || 55) + e.seed * 9;
     P.reset();
     for (const [n, sd, o] of [['wl0', -1, 0], ['wr0', 1, 0], ['wl1', -1, .6], ['wr1', 1, .6]]) P.set(P.rig.i(n), qAxis(AX.z, sd * Math.sin(t + o) * (e.perched ? .05 : .9)));
     P.set(P.rig.i('abd'), qAxis(AX.x, Math.sin(Frame.t * 2 + e.seed) * .1));
@@ -4589,6 +4700,13 @@ const Fauna = {
     // 出生點附近的六足馬群（驗收流程第 2 步）
     const herd = { id: 1, c: POI.herd.slice(), target: POI.herd.slice(), sp: 'hexsteed', t: 0 }; this.groups.push(herd);
     for (let i = 0; i < 5; i++) { const x = POI.herd[0] + R(-14, 14), z = POI.herd[2] + R(-14, 14); this.spawn('hexsteed', [x, heightAt(x, z), z], { group: herd }); }
+    // 開場視點正前方：一群發光角鹿、幾隻浮空水母與飛蛾，第一眼就看得到生物
+    { const o = OPENING, f = [Math.sin(-o.yaw), 0, -Math.cos(-o.yaw)], rt = [-f[2], 0, f[0]], at = (d, side = 0) => [o.p[0] + f[0] * d + rt[0] * side, 0, o.p[2] + f[2] * d + rt[2] * side];
+      const camY = heightAt(o.p[0], o.p[2]) + o.p[1];
+      const c = at(46, -14), g = { id: 2, c: c.slice(), target: c.slice(), sp: 'neravi', t: 40 }; this.groups.push(g);
+      for (let i = 0; i < 6; i++) { const x = c[0] + R(-9, 9), z = c[2] + R(-9, 9); this.spawn('neravi', [x, heightAt(x, z), z], { group: g }); }
+      for (let i = 0; i < 6; i++) { const q = at(R(22, 75), R(-28, 28)); q[1] = Math.max(heightAt(q[0], q[2]) + 4, camY + R(-7, 9)); this.spawn('nemeth', q); }
+      for (let i = 0; i < 8; i++) { const q = at(R(10, 35), R(-10, 10)); q[1] = heightAt(q[0], q[2]) + R(.8, 2.5); this.spawn('glowmoth', q); } }
     // 峽谷觀景點附近停棲的翼龍座騎（驗收流程第 5 步）
     const cv = POI.canyonView; for (let i = 0; i < 3; i++) { const x = cv[0] + R(-25, 25), z = cv[2] + R(-10, 20); this.spawn('vaerun', [x, heightAt(x, z) + 1, z], { perched: true, home: [x, 0, z] }); }
     // 全域巨獸
@@ -4602,11 +4720,16 @@ const Fauna = {
     for (let i = this.ents.length - 1; i >= 0; i--) { const e = this.ents[i]; if (e.dead || (!e.global && e.ai && e !== Player.mount && dist3(e.pos, cam) > 1900 + e.sp.size * 6)) this.ents.splice(i, 1); }
     for (const sp of SPECIES_LIST) {
       const P = sp.pop; if (!P || !P.n || P.global) continue;
-      let want = Math.round(P.n * Q.fauna * (sp.id === 'nemeth' || sp.id === 'glassdrifter' ? .6 + night * .8 : sp.id === 'pollinator' ? 1 - night * .7 : 1));
+      let want = Math.round(P.n * Q.fauna * (sp.id === 'nemeth' || sp.id === 'glassdrifter' ? .6 + night * .8 : sp.id === 'pollinator' ? 1 - night * .7 : sp.noct ? .2 + Sky.glow : 1));
       const have = this.ents.filter(e => e.sp === sp && dist3(e.pos, cam) < 1500).length;
       if (have >= want) continue;
-      const near = P.habitat === 'flowers' ? [20, 70] : P.habitat === 'reef' || P.habitat === 'beach' ? [60, 600] : [200, 1100];
-      const p = this.habitatPoint(P.habitat, cam, near[0], near[1]); if (!p) continue;
+      // 生成位置：多數在相機前方視野內（讓世界看起來熱鬧），其餘散在四周；都離相機至少一段距離，避免憑空冒出
+      const near = P.habitat === 'flowers' ? [20, 70] : P.habitat === 'reef' || P.habitat === 'beach' || P.habitat === 'shore' ? [40, 450] : [90, 750];
+      const ahead = P.habitat !== 'flowers' && P.habitat !== 'islands' && P.habitat !== 'islandsAir' && Math.random() < .65;
+      const fwd = norm([Cam.f[0], 0, Cam.f[2]]), ctr = ahead ? add(cam, scl(fwd, (near[0] + near[1]) * .5)) : cam;
+      let p = this.habitatPoint(P.habitat, ctr, ahead ? 0 : near[0], ahead ? (near[1] - near[0]) * .5 : near[1]);
+      if (p && dist3(p, cam) < near[0] * .8) p = null;
+      if (!p) continue;
       const g = P.group > 1 ? { id: Math.random(), c: p.slice(), target: p.slice(), sp: sp.id, t: 0 } : null; if (g) this.groups.push(g);
       const n = Math.min(P.group, want - have);
       for (let k = 0; k < n; k++) {
@@ -4730,7 +4853,8 @@ const Fauna = {
       case 'fish': { if (e.stT <= 0 || !e.goal) { e.stT = 3 + Math.random() * 4; e.goal = this.habitatPoint('reef', e.pos, 2, 20) || e.pos; } goTo(e.goal, mv.cruise); break; }
       case 'drifter': { if (e.stT <= 0) { e.stT = 4 + Math.random() * 8; const a = Math.random() * TAU; I.dir = [Math.cos(a), (Math.random() - .5) * .6, Math.sin(a)]; I.speed = Math.random() < .5 ? mv.cruise : 0; if (dist3(e.pos, e.home) > 80) I.dir = norm(sub(e.home, e.pos)); } I.up = 0; break; }
       case 'insect': {
-        if (night > .7 || rain > .5) { I.speed = 0; I.up = -1; e.perched = true; break; } e.perched = false;
+        const asleep = sp.noct ? Sky.glow < .45 : night > .7;   // 夜行昆蟲（飛蛾）白天停棲、暮光後才飛
+        if (asleep || rain > .5) { I.speed = 0; I.up = -1; e.perched = true; break; } e.perched = false;
         if (e.stT <= 0 || !e.goal) { e.stT = 1 + Math.random() * 3; e.goal = [e.home[0] + (Math.random() - .5) * 8, heightAt(e.home[0], e.home[2]) + .4 + Math.random() * 1.6, e.home[2] + (Math.random() - .5) * 8]; }
         const d = goTo(e.goal, mv.cruise); I.up = 0; if (d < .3) I.speed = 0;
         break;
@@ -4762,11 +4886,14 @@ const Fauna = {
       for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = Math.cbrt(Math.random()), el = (Math.random() - .5) * (kind === 0 ? .6 : .9); d.set([Math.cos(a) * r, el * r, Math.sin(a) * r, Math.random(), (kind === 0 ? .25 : .7) * (.7 + Math.random() * .6), Math.random(), .6 + Math.random() * .8, Math.random()], i * 8); }
       const S = { kind, c: c.slice(), v: [1, 0, 0], tgt: c.slice(), n, rad, buf: GFX.vbuf(d), cols, scare: 0, hidden: 1e6, threat: [0, -9999, 0, 0] }; this.swarms.push(S); return S;
     };
-    const nf = Math.round(140 * Q.fish), nb = Math.round(50 * Q.fauna);
+    const nf = Math.round(160 * Q.fish), nb = Math.round(70 * Q.fauna);
     const fishCols = [[[.1, .45, .9, 1], [1, .75, .2, .6]], [[.95, .4, .15, 1], [.9, .9, .85, .4]], [[.35, .2, .7, 1], [.2, .9, 1, 1]], [[.85, .8, .2, 1], [.15, .2, .6, .3]], [[.6, .7, .8, .3], [.3, .5, .9, .8]]];
-    for (let i = 0; i < 12; i++) { const p = this.habitatPoint('reef', POI.reef, 0, 900) || [POI.reef[0], -8, POI.reef[2]]; mk(0, p, nf, 6 + Math.random() * 8, fishCols[i % fishCols.length]); }
-    for (let i = 0; i < 5; i++) { const p = this.habitatPoint('reefDeep', [-2000, 0, 300], 0, 900) || [-2000, -20, 300]; mk(0, p, nf * 2, 14, fishCols[4]); }
-    for (let i = 0; i < 6; i++) { const C = i < 4 ? POI.islandCenter : POI.spawn; const p = [C[0] + (Math.random() - .5) * 1200, (i < 4 ? 500 : 140) + Math.random() * 200, C[2] + (Math.random() - .5) * 1200]; mk(1, p, nb, 18, [[.4, .3, .5, .3], [1, .55, .2, .5]]); }
+    for (let i = 0; i < 20; i++) { const p = this.habitatPoint('reef', POI.reef, 0, 1100) || [POI.reef[0], -8, POI.reef[2]]; mk(0, p, nf, 6 + Math.random() * 8, fishCols[i % fishCols.length]); }
+    for (let i = 0; i < 9; i++) { const p = this.habitatPoint('reefDeep', [-2000, 0, 300], 0, 1400) || [-2000, -20, 300]; mk(0, p, nf * 2, 14, fishCols[4]); }
+    // 鳥群：浮空島周圍、森林上空、草原、海岸，各有不同配色
+    const birdCols = [[[.4, .3, .5, .3], [1, .55, .2, .5]], [[.15, .35, .5, .3], [.2, .9, 1, .6]], [[.5, .15, .35, .3], [1, .4, .8, .6]], [[.3, .4, .2, .3], [1, .85, .3, .5]]];
+    const birdAt = [[POI.islandCenter, 500, 1400, 6], [POI.spawn, 120, 900, 4], [POI.herd, 110, 700, 2], [POI.grass, 260, 1200, 3], [POI.coast, 60, 900, 3], [POI.greatTree, 160, 600, 2], [POI.lake, 90, 600, 2]];
+    let bi = 0; for (const [C, y0, R0, n] of birdAt) for (let i = 0; i < n; i++, bi++) { const x = C[0] + (Math.random() - .5) * R0, z = C[2] + (Math.random() - .5) * R0; const p = [x, Math.max(heightAt(x, z), SEA) + y0 * (.6 + Math.random() * .7), z]; mk(1, p, nb, 18, birdCols[bi % birdCols.length]); }
   },
   updateSwarms(dt) {
     const pp = Player.focusPos();
@@ -5231,7 +5358,13 @@ const Player = {
     const d = sub(POI.herd, POI.spawn); this.human.yaw = Math.atan2(d[0], d[2]);
     Cam.yaw = this.human.yaw + Math.PI; Cam.pitch = -.08; Cam.distT = Cam.dist = 5.5;
     Input.onAction = (code, ev) => this.action(code, ev);
-    const vp = location.hash.match(/vp=(\d)/); if (vp) this.goView(+vp[1] - 1);
+    const vp = location.hash.match(/vp=(\d)/);
+    if (vp) this.goView(+vp[1] - 1);
+    else {
+      // 開場：自由攝影機，懸在林緣上方，望向浮空岩柱群與氣態巨行星（按 C 切回探索者）
+      this.prev = 'human'; this.setMode('free');
+      const o = OPENING; Cam.pos = [o.p[0], heightAt(o.p[0], o.p[2]) + o.p[1], o.p[2]]; Cam.yaw = o.yaw; Cam.pitch = o.pitch; Cam.speed = 22;
+    }
     this.frameUpdate(0);
   },
   controlled() { return this.mode === 'human' ? this.human : this.mode === 'ride' ? this.mount : this.mode === 'avatar' ? this.avatar : null; },
@@ -5632,6 +5765,8 @@ const Cam = {
   },
   firstPerson(dt, eye, roll) { this.lookInput(); this.pos = eye.slice(); this.smoothPos = null; this.roll = damp(this.roll, roll || 0, 5, dt); },
 };
+// 開場視點（自由攝影機；p[1] 為離地高度）
+const OPENING = { p: [-214, 18, 644], yaw: -.15, pitch: -.06 };
 // 預設景觀視點（1–9）
 const VIEWPOINTS = [
   { n: '森林出生點', p: [-150, 3, 480], yaw: -.8, pitch: .05 },
@@ -6018,7 +6153,7 @@ const UI = {
   hint() {
     const m = Player.mode, e = Player.controlled(), sp = e && e.sp;
     let h;
-    if (m === 'free') h = ['WASD 移動', 'Space／Q 上下', 'Shift 加速', 'Ctrl 慢速', '滾輪 速度', 'C 返回角色'];
+    if (m === 'free') h = ['WASD 飛行', 'Space／Q 上下', 'Shift 加速', '滾輪 速度', 'R 化身準星生物', 'B 圖鑑', 'C 切換探索者'];
     else if (m === 'follow' || m === 'cine') h = ['滑鼠 轉動視角', '滾輪 距離', 'C 返回'];
     else if (m === 'human') h = ['WASD 步行', 'Shift 奔跑', 'Space 跳躍', 'Ctrl 蹲下', 'E 騎乘', 'R 化身', 'V 視角', 'B 圖鑑'];
     else if (sp.loco === 'fly') h = ['滑鼠 飛行方向', 'W 加速', 'Space 振翅上升', 'Q 俯衝', 'Shift 全速', 'Ctrl 減速降落', m === 'ride' ? 'E 下座騎' : 'R 返回'];
@@ -6320,6 +6455,8 @@ async function boot() {
     Input.init($('gl')); UI.init();
     Player.init();
     Cam.matrices(Frame.w / Frame.h);
+    // 開場就有熱鬧的生態：先把相機周圍（偏前方）的族群補滿，不要等每秒補一群
+    for (let i = 0; i < 12; i++) Fauna.population();
     Terrain.prewarm(Cam.pos, Cam.planes, 60);
     // 先畫幾幀讓著色器編譯完成（植被也先產生相機附近的部分）
     Flora.unlimited = true;

@@ -72,6 +72,13 @@ const Fauna = {
     // 出生點附近的六足馬群（驗收流程第 2 步）
     const herd = { id: 1, c: POI.herd.slice(), target: POI.herd.slice(), sp: 'hexsteed', t: 0 }; this.groups.push(herd);
     for (let i = 0; i < 5; i++) { const x = POI.herd[0] + R(-14, 14), z = POI.herd[2] + R(-14, 14); this.spawn('hexsteed', [x, heightAt(x, z), z], { group: herd }); }
+    // 開場視點正前方：一群發光角鹿、幾隻浮空水母與飛蛾，第一眼就看得到生物
+    { const o = OPENING, f = [Math.sin(-o.yaw), 0, -Math.cos(-o.yaw)], rt = [-f[2], 0, f[0]], at = (d, side = 0) => [o.p[0] + f[0] * d + rt[0] * side, 0, o.p[2] + f[2] * d + rt[2] * side];
+      const camY = heightAt(o.p[0], o.p[2]) + o.p[1];
+      const c = at(46, -14), g = { id: 2, c: c.slice(), target: c.slice(), sp: 'neravi', t: 40 }; this.groups.push(g);
+      for (let i = 0; i < 6; i++) { const x = c[0] + R(-9, 9), z = c[2] + R(-9, 9); this.spawn('neravi', [x, heightAt(x, z), z], { group: g }); }
+      for (let i = 0; i < 6; i++) { const q = at(R(22, 75), R(-28, 28)); q[1] = Math.max(heightAt(q[0], q[2]) + 4, camY + R(-7, 9)); this.spawn('nemeth', q); }
+      for (let i = 0; i < 8; i++) { const q = at(R(10, 35), R(-10, 10)); q[1] = heightAt(q[0], q[2]) + R(.8, 2.5); this.spawn('glowmoth', q); } }
     // 峽谷觀景點附近停棲的翼龍座騎（驗收流程第 5 步）
     const cv = POI.canyonView; for (let i = 0; i < 3; i++) { const x = cv[0] + R(-25, 25), z = cv[2] + R(-10, 20); this.spawn('vaerun', [x, heightAt(x, z) + 1, z], { perched: true, home: [x, 0, z] }); }
     // 全域巨獸
@@ -85,11 +92,16 @@ const Fauna = {
     for (let i = this.ents.length - 1; i >= 0; i--) { const e = this.ents[i]; if (e.dead || (!e.global && e.ai && e !== Player.mount && dist3(e.pos, cam) > 1900 + e.sp.size * 6)) this.ents.splice(i, 1); }
     for (const sp of SPECIES_LIST) {
       const P = sp.pop; if (!P || !P.n || P.global) continue;
-      let want = Math.round(P.n * Q.fauna * (sp.id === 'nemeth' || sp.id === 'glassdrifter' ? .6 + night * .8 : sp.id === 'pollinator' ? 1 - night * .7 : 1));
+      let want = Math.round(P.n * Q.fauna * (sp.id === 'nemeth' || sp.id === 'glassdrifter' ? .6 + night * .8 : sp.id === 'pollinator' ? 1 - night * .7 : sp.noct ? .2 + Sky.glow : 1));
       const have = this.ents.filter(e => e.sp === sp && dist3(e.pos, cam) < 1500).length;
       if (have >= want) continue;
-      const near = P.habitat === 'flowers' ? [20, 70] : P.habitat === 'reef' || P.habitat === 'beach' ? [60, 600] : [200, 1100];
-      const p = this.habitatPoint(P.habitat, cam, near[0], near[1]); if (!p) continue;
+      // 生成位置：多數在相機前方視野內（讓世界看起來熱鬧），其餘散在四周；都離相機至少一段距離，避免憑空冒出
+      const near = P.habitat === 'flowers' ? [20, 70] : P.habitat === 'reef' || P.habitat === 'beach' || P.habitat === 'shore' ? [40, 450] : [90, 750];
+      const ahead = P.habitat !== 'flowers' && P.habitat !== 'islands' && P.habitat !== 'islandsAir' && Math.random() < .65;
+      const fwd = norm([Cam.f[0], 0, Cam.f[2]]), ctr = ahead ? add(cam, scl(fwd, (near[0] + near[1]) * .5)) : cam;
+      let p = this.habitatPoint(P.habitat, ctr, ahead ? 0 : near[0], ahead ? (near[1] - near[0]) * .5 : near[1]);
+      if (p && dist3(p, cam) < near[0] * .8) p = null;
+      if (!p) continue;
       const g = P.group > 1 ? { id: Math.random(), c: p.slice(), target: p.slice(), sp: sp.id, t: 0 } : null; if (g) this.groups.push(g);
       const n = Math.min(P.group, want - have);
       for (let k = 0; k < n; k++) {
@@ -213,7 +225,8 @@ const Fauna = {
       case 'fish': { if (e.stT <= 0 || !e.goal) { e.stT = 3 + Math.random() * 4; e.goal = this.habitatPoint('reef', e.pos, 2, 20) || e.pos; } goTo(e.goal, mv.cruise); break; }
       case 'drifter': { if (e.stT <= 0) { e.stT = 4 + Math.random() * 8; const a = Math.random() * TAU; I.dir = [Math.cos(a), (Math.random() - .5) * .6, Math.sin(a)]; I.speed = Math.random() < .5 ? mv.cruise : 0; if (dist3(e.pos, e.home) > 80) I.dir = norm(sub(e.home, e.pos)); } I.up = 0; break; }
       case 'insect': {
-        if (night > .7 || rain > .5) { I.speed = 0; I.up = -1; e.perched = true; break; } e.perched = false;
+        const asleep = sp.noct ? Sky.glow < .45 : night > .7;   // 夜行昆蟲（飛蛾）白天停棲、暮光後才飛
+        if (asleep || rain > .5) { I.speed = 0; I.up = -1; e.perched = true; break; } e.perched = false;
         if (e.stT <= 0 || !e.goal) { e.stT = 1 + Math.random() * 3; e.goal = [e.home[0] + (Math.random() - .5) * 8, heightAt(e.home[0], e.home[2]) + .4 + Math.random() * 1.6, e.home[2] + (Math.random() - .5) * 8]; }
         const d = goTo(e.goal, mv.cruise); I.up = 0; if (d < .3) I.speed = 0;
         break;
@@ -245,11 +258,14 @@ const Fauna = {
       for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = Math.cbrt(Math.random()), el = (Math.random() - .5) * (kind === 0 ? .6 : .9); d.set([Math.cos(a) * r, el * r, Math.sin(a) * r, Math.random(), (kind === 0 ? .25 : .7) * (.7 + Math.random() * .6), Math.random(), .6 + Math.random() * .8, Math.random()], i * 8); }
       const S = { kind, c: c.slice(), v: [1, 0, 0], tgt: c.slice(), n, rad, buf: GFX.vbuf(d), cols, scare: 0, hidden: 1e6, threat: [0, -9999, 0, 0] }; this.swarms.push(S); return S;
     };
-    const nf = Math.round(140 * Q.fish), nb = Math.round(50 * Q.fauna);
+    const nf = Math.round(160 * Q.fish), nb = Math.round(70 * Q.fauna);
     const fishCols = [[[.1, .45, .9, 1], [1, .75, .2, .6]], [[.95, .4, .15, 1], [.9, .9, .85, .4]], [[.35, .2, .7, 1], [.2, .9, 1, 1]], [[.85, .8, .2, 1], [.15, .2, .6, .3]], [[.6, .7, .8, .3], [.3, .5, .9, .8]]];
-    for (let i = 0; i < 12; i++) { const p = this.habitatPoint('reef', POI.reef, 0, 900) || [POI.reef[0], -8, POI.reef[2]]; mk(0, p, nf, 6 + Math.random() * 8, fishCols[i % fishCols.length]); }
-    for (let i = 0; i < 5; i++) { const p = this.habitatPoint('reefDeep', [-2000, 0, 300], 0, 900) || [-2000, -20, 300]; mk(0, p, nf * 2, 14, fishCols[4]); }
-    for (let i = 0; i < 6; i++) { const C = i < 4 ? POI.islandCenter : POI.spawn; const p = [C[0] + (Math.random() - .5) * 1200, (i < 4 ? 500 : 140) + Math.random() * 200, C[2] + (Math.random() - .5) * 1200]; mk(1, p, nb, 18, [[.4, .3, .5, .3], [1, .55, .2, .5]]); }
+    for (let i = 0; i < 20; i++) { const p = this.habitatPoint('reef', POI.reef, 0, 1100) || [POI.reef[0], -8, POI.reef[2]]; mk(0, p, nf, 6 + Math.random() * 8, fishCols[i % fishCols.length]); }
+    for (let i = 0; i < 9; i++) { const p = this.habitatPoint('reefDeep', [-2000, 0, 300], 0, 1400) || [-2000, -20, 300]; mk(0, p, nf * 2, 14, fishCols[4]); }
+    // 鳥群：浮空島周圍、森林上空、草原、海岸，各有不同配色
+    const birdCols = [[[.4, .3, .5, .3], [1, .55, .2, .5]], [[.15, .35, .5, .3], [.2, .9, 1, .6]], [[.5, .15, .35, .3], [1, .4, .8, .6]], [[.3, .4, .2, .3], [1, .85, .3, .5]]];
+    const birdAt = [[POI.islandCenter, 500, 1400, 6], [POI.spawn, 120, 900, 4], [POI.herd, 110, 700, 2], [POI.grass, 260, 1200, 3], [POI.coast, 60, 900, 3], [POI.greatTree, 160, 600, 2], [POI.lake, 90, 600, 2]];
+    let bi = 0; for (const [C, y0, R0, n] of birdAt) for (let i = 0; i < n; i++, bi++) { const x = C[0] + (Math.random() - .5) * R0, z = C[2] + (Math.random() - .5) * R0; const p = [x, Math.max(heightAt(x, z), SEA) + y0 * (.6 + Math.random() * .7), z]; mk(1, p, nb, 18, birdCols[bi % birdCols.length]); }
   },
   updateSwarms(dt) {
     const pp = Player.focusPos();

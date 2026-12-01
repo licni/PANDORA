@@ -180,7 +180,7 @@ const UI = {
   hint() {
     const m = Player.mode, e = Player.controlled(), sp = e && e.sp;
     let h;
-    if (m === 'free') h = ['WASD 移動', 'Space／Q 上下', 'Shift 加速', 'Ctrl 慢速', '滾輪 速度', 'C 返回角色'];
+    if (m === 'free') h = ['WASD 飛行', 'Space／Q 上下', 'Shift 加速', '滾輪 速度', 'R 化身準星生物', 'B 圖鑑', 'C 切換探索者'];
     else if (m === 'follow' || m === 'cine') h = ['滑鼠 轉動視角', '滾輪 距離', 'C 返回'];
     else if (m === 'human') h = ['WASD 步行', 'Shift 奔跑', 'Space 跳躍', 'Ctrl 蹲下', 'E 騎乘', 'R 化身', 'V 視角', 'B 圖鑑'];
     else if (sp.loco === 'fly') h = ['滑鼠 飛行方向', 'W 加速', 'Space 振翅上升', 'Q 俯衝', 'Shift 全速', 'Ctrl 減速降落', m === 'ride' ? 'E 下座騎' : 'R 返回'];

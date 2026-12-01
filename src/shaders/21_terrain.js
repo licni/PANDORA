@@ -28,7 +28,9 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   grass = mix(grass, vec3f(0.02, 0.09, 0.11), sstep(0.55, 0.8, gn2.g) * 0.6);
   grass = mix(grass, vec3f(0.09, 0.05, 0.12), sstep(0.6, 0.85, gn.a) * 0.35);
   grass = mix(grass, vec3f(0.17, 0.16, 0.07), sstep(0.62, 0.88, gn2.b) * 0.45 + sstep(300.0, 700.0, wp.y) * 0.35);
-  let flr: vec3f = mix(vec3f(0.035, 0.05, 0.05), vec3f(0.09, 0.06, 0.09), gn.g) * (0.8 + 0.4 * gn2.r);
+  // 林床：以深青綠苔蘚為主，夾雜紫色落葉斑塊（遠看是一片植被，而不是裸土）
+  var flr: vec3f = mix(vec3f(0.02, 0.07, 0.055), vec3f(0.05, 0.1, 0.06), gn.g) * (0.8 + 0.4 * gn2.r);
+  flr = mix(flr, vec3f(0.07, 0.04, 0.08), sstep(0.55, 0.75, gn2.b) * 0.6);
   var c: vec3f = mix(grass, flr, sat(m.z * 1.2));
   // 地表細節：落葉與土壤的小尺度明暗（借用岩石紋理的高頻通道）
   c = c * (0.62 + 0.55 * r2.b * fade1 + 0.35 * (r3.b - 0.5) * fade2);

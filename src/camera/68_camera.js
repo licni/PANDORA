@@ -69,6 +69,8 @@ const Cam = {
   },
   firstPerson(dt, eye, roll) { this.lookInput(); this.pos = eye.slice(); this.smoothPos = null; this.roll = damp(this.roll, roll || 0, 5, dt); },
 };
+// 開場視點（自由攝影機；p[1] 為離地高度）
+const OPENING = { p: [-214, 18, 644], yaw: -.15, pitch: -.06 };
 // 預設景觀視點（1–9）
 const VIEWPOINTS = [
   { n: '森林出生點', p: [-150, 3, 480], yaw: -.8, pitch: .05 },

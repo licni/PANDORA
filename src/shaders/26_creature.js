@@ -77,7 +77,17 @@ fn frag(v: VOut) -> vec4f {
     em = d.pg.rgb * d.pg.w * (v.aux.y * (pat * 0.6 + 0.4) + dots * 0.8) * glowK * pulse;
     rough = 0.62; tr = 0.12;
     let ir: f32 = pow(1.0 - abs(dot(N, V)), 3.0) * d.pb.w; alb = alb + vec3f(0.08, 0.12, 0.25) * ir;
+    // 皮膚細部明暗（細鱗與皺褶）
+    alb = alb * (0.84 + 0.32 * nz(v.uv * vec2f(90.0, 30.0) + vec2f(seed * 5.0, 0.0)).g);
+    // 背側的螢光雀斑：點狀發光，每隻個體分布不同、各自緩慢明滅
+    let fr: vec2f = v.uv * vec2f(70.0, 26.0) + vec2f(seed * 13.0, 0.0);
+    let fh: f32 = hash12(floor(fr));
+    let frk: f32 = sstep(0.3, 0.12, length(fract(fr) - 0.5 + (hash22(floor(fr)) - 0.5) * 0.4)) * step(0.62, fh) * (1.0 - v.col.r);
+    em = em + d.pg.rgb * d.pg.w * frk * glowK * (0.5 + 0.5 * sin(t * 1.3 + fh * 30.0)) * 0.9;
   }
+  // 輪廓微光：暮光與夜晚時生物的邊緣帶一圈自身發光色，剪影更清楚
+  let rimK: f32 = pow(1.0 - abs(dot(N, V)), 4.0);
+  em = em + d.pg.rgb * d.pg.w * rimK * glowK * 0.16;
   var s: Surf = mkSurf(alb, N); s.rough = rough; s.f0 = f0; s.tr = tr; s.trC = trC; s.em = em; s.ao = v.col.a;
   s.sh = shadowAt(v.wp, N);
   return vec4f(applyFog(shade(s, v.wp), v.wp), 1.0);

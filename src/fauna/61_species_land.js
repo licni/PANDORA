@@ -128,7 +128,7 @@ regSpecies({
   desc: '修長的六足奔跑者，頸部高舉、尾巴平衡。性情溫順，可作為主要地面座騎。頭部兩條感應觸鬚能與騎乘者建立連結。',
   mv: { walk: 2.4, trot: 6, run: 13, sprint: 21, turn: 2.4, accel: 6, hip: 1.62, stride: 1.7 },
   pal: { pa: C3(0x3a4f6e), pb: C3(0x9ab0b8), pc: C3(0x2e8fa8), pg: [.1, .85, 1], gi: 1.6, ptype: 1, irid: .5, bump: 1 },
-  rad: 1.1, eye: [0, .1, .25], mount: [0, .55, .15], ai: 'herd', gait: 'hex', pop: { n: 6, group: 6, habitat: 'forestEdge' },
+  rad: 1.1, eye: [0, .1, .25], mount: [0, .55, .15], ai: 'herd', gait: 'hex', pop: { n: 18, group: 6, habitat: 'forestEdge' },
   build(lod) {
     const o = {
       front: [[0, 1.75], [.7, 1.82], [1.35, 1.9], [1.75, 2.35], [2.0, 2.9], [2.2, 3.15], [2.65, 3.05], [2.95, 2.9]],
@@ -161,7 +161,7 @@ regSpecies({
   desc: '群居的六足草食獸，背上一排會發光的骨板用來溝通與警示。成群移動，在水邊飲水，遇到掠食者會一起奔逃。',
   mv: { walk: 1.8, trot: 4.5, run: 9, sprint: 13, turn: 1.6, accel: 4, hip: 1.25, stride: 1.4 },
   pal: { pa: C3(0x5a5466), pb: C3(0xa89a8c), pc: C3(0xb06ad8), pg: [.75, .35, 1], gi: 2.2, ptype: 2, irid: .2, bump: 1.4 },
-  rad: 1.4, eye: [0, .2, .2], mount: [0, .75, -.1], ai: 'herd', gait: 'hex', pop: { n: 14, group: 7, habitat: 'meadow' },
+  rad: 1.4, eye: [0, .2, .2], mount: [0, .75, -.1], ai: 'herd', gait: 'hex', pop: { n: 40, group: 8, habitat: 'meadow' },
   build(lod) {
     const o = {
       front: [[0, 1.5], [.8, 1.6], [1.6, 1.55], [2.1, 1.35], [2.5, 1.15], [2.85, .95], [3.1, .85]],
@@ -188,7 +188,7 @@ regSpecies({
   desc: '六足的森林掠食者，身體修長柔韌，擅長潛伏後短距離爆發衝刺。會巡邏領地、追捕草食獸，飽食後休息一段時間。',
   mv: { walk: 2, trot: 5, run: 14, sprint: 24, turn: 3.2, accel: 9, hip: 1.25, stride: 1.6 },
   pal: { pa: C3(0x3c2f4a), pb: C3(0x8a7a8c), pc: C3(0x9a4ad8), pg: [.7, .3, 1], gi: 1.4, ptype: 3, irid: .4, bump: 1.2 },
-  rad: 1.0, eye: [0, .1, .2], mount: [0, .5, 0], ai: 'predator', gait: 'hex', pop: { n: 4, group: 1, habitat: 'forest' },
+  rad: 1.0, eye: [0, .1, .2], mount: [0, .5, 0], ai: 'predator', gait: 'hex', pop: { n: 10, group: 1, habitat: 'forest' },
   build(lod) {
     const o = {
       front: [[0, 1.3], [.6, 1.35], [1.2, 1.3], [1.6, 1.38], [1.95, 1.4], [2.35, 1.3]],
@@ -211,7 +211,7 @@ regSpecies({
   desc: '甲殼上長著礦物水晶的蟹類，在沙灘與礁岩間覓食碎屑。受驚時橫向急逃，可以在淺水中行走。',
   mv: { walk: .6, trot: 1.4, run: 2.6, sprint: 3.4, turn: 3, accel: 6, hip: .32, stride: .35, amphib: 1 },
   pal: { pa: C3(0x7a5a8a), pb: C3(0xc8a0a0), pc: C3(0x8ad0ff), pg: [.5, .8, 1], gi: 1.5, ptype: 2, irid: .6, bump: 1 },
-  rad: .5, eye: [0, .12, .2], ai: 'critter', gait: 'oct', pop: { n: 20, group: 5, habitat: 'beach' },
+  rad: .5, eye: [0, .12, .2], ai: 'critter', gait: 'oct', pop: { n: 40, group: 6, habitat: 'beach' },
   build(lod) {
     const o = {
       front: [[0, .38], [.2, .4], [.38, .36], [.45, .3]], tail: [[0, .38], [-.2, .37], [-.32, .33]],
@@ -234,7 +234,7 @@ regSpecies({
   desc: '有羽狀外鰓與腳蹼的兩棲動物，在河岸與淺水之間活動。在水中以長尾擺動推進，上岸後四足爬行。',
   mv: { walk: .7, trot: 1.6, run: 3, sprint: 4, turn: 2.6, accel: 5, hip: .3, stride: .4, amphib: 1, swim: 2.5 },
   pal: { pa: C3(0x3d7a7a), pb: C3(0xd0c890), pc: C3(0xff7ad8), pg: [.2, .9, 1], gi: 1.4, ptype: 2, irid: .7, bump: .8 },
-  rad: .5, eye: [0, .1, .1], ai: 'amphib', gait: 'quad', pop: { n: 10, group: 3, habitat: 'shore' },
+  rad: .5, eye: [0, .1, .1], ai: 'amphib', gait: 'quad', pop: { n: 24, group: 4, habitat: 'shore' },
   build(lod) {
     const o = {
       front: [[0, .32], [.25, .34], [.45, .33], [.6, .32], [.72, .28]], tail: [[0, .32], [-.25, .3], [-.5, .27], [-.75, .24], [-1.0, .22]],
@@ -246,6 +246,75 @@ regSpecies({
     const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
     const head = R.fr[R.fr.length - 1];
     cb.rigid(head, g => { for (const sd of [-1, 1]) { g.blob(1, q => ({ p: [sd * .09 + q[0] * .035, .4 + q[1] * .035, .62 + q[2] * .035], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); for (let k = 0; k < 3; k++) g.sheet(3, 2, (u, v) => ({ p: [sd * (.12 + u * .16), .36 + k * .05 + u * .06, .5 - k * .03 - u * .05 + v * .05], col: [0, 0, 0, 1], aux: [14, .8, u, v] })); } });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
+});
+/* ── 發光角鹿 Neravi：修長四肢、高舉的頸、分枝狀發光長角，背脊一列螢光點，成群在草原奔跑 ── */
+regSpecies({
+  id: 'neravi', name: '發光角鹿', en: 'Neravi', cat: '地面草食生物', habitat: '林緣草地、草原', size: 2.4, loco: 'walk',
+  desc: '輕盈的四足草食獸，頭上一對分枝狀長角會隨心跳發出青藍色光。成群在草原與林緣吃草，受驚時整群跳躍奔逃，夜裡遠遠就能看到一片移動的光角。',
+  mv: { walk: 1.6, trot: 4.2, run: 10, sprint: 15, turn: 2.8, accel: 7, hip: 1.18, stride: 1.15 },
+  pal: { pa: C3(0x5e4e78), pb: C3(0xd8ccc0), pc: C3(0x4ad0ff), pg: [.3, .85, 1], gi: 1.4, ptype: 2, irid: .35, bump: .8 },
+  rad: .55, eye: [0, .1, .15], ai: 'herd', gait: 'quad', pop: { n: 24, group: 6, habitat: 'meadow' },
+  build(lod) {
+    const o = {
+      front: [[0, 1.3], [.45, 1.36], [.85, 1.4], [1.05, 1.62], [1.2, 1.92], [1.32, 2.12], [1.55, 2.16], [1.78, 2.06]],
+      tail: [[0, 1.3], [-.35, 1.32], [-.6, 1.22], [-.75, 1.08]],
+      legs: [{ z: .78, x: .17, hy: 1.2, upper: .6, lower: .6, foot: .1, pole: -1, splay: .03 }, { z: -.12, x: .17, hy: 1.22, upper: .62, lower: .62, foot: .1, pole: 1, splay: .03 }],
+      profF: t => { const neck = sstep(.33, .45, t), head = sstep(.78, .86, t); let w = mix(.27 + .03 * Math.sin(Math.min(t / .33, 1) * Math.PI), .085, neck); w = mix(w, .1, head); if (t > .92) w *= 1 - (t - .92) * 9; return [Math.max(w * .9, .015), Math.max(w * 1.15, .015)]; },
+      profT: t => { const w = .2 * (1 - t) + .02; return [w * .8, w]; },
+      glowF: (t, a) => t < .42 && Math.cos(a) > .55 && Math.sin(t * 70) > .5 ? 1 : 0,
+      legR: t => (t < .1 ? .1 : t < .45 ? .065 - t * .03 : t < .85 ? .035 : .04),
+    };
+    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    const head = R.fr[R.fr.length - 1];
+    cb.rigid(head, g => {
+      for (const sd of [-1, 1]) {
+        g.blob(1, q => ({ p: [sd * .085 + q[0] * .03, 2.2 + q[1] * .03, 1.7 + q[2] * .03], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
+        g.sheet(3, 2, (u, v) => ({ p: [sd * (.07 + u * .16), 2.24 + u * .08 + v * .05, 1.52 - u * .1 + v * .04], col: [0, 0, 0, 1], aux: [14, .4, u, v] }));
+        // 分枝狀發光長角：主幹向後上方彎，沿途長出向前的分叉
+        const beam = [[sd * .05, 2.25, 1.56], [sd * .15, 2.48, 1.47], [sd * .25, 2.72, 1.39], [sd * .3, 2.95, 1.3], [sd * .27, 3.16, 1.22]];
+        g.tube(beam, [.034, .028, .022, .015, .006], lod ? 4 : 6, { col: () => [0, 0, 0, 1], aux: () => [3, 1, 0, 0] });
+        for (let k = 1; k < 4; k++) { const b = beam[k], L = .26 - k * .04; g.tube([b, [b[0] + sd * .05, b[1] + L * .7, b[2] + L * .65], [b[0] + sd * .07, b[1] + L * 1.05, b[2] + L * .7]], [.016, .009, .003], lod ? 3 : 5, { col: () => [0, 0, 0, 1], aux: () => [3, 1, 0, 0] }); }
+      }
+    });
+    return { rig: R.rig, geo: cb.finish(), R };
+  },
+});
+/* ── 重甲犀獸 Korun：一片片重疊的背甲、鼻端巨角與額上短角，粗壯四肢，甲殼縫隙透出琥珀微光 ── */
+regSpecies({
+  id: 'korun', name: '重甲犀獸', en: 'Korun Plateback', cat: '地面草食生物', habitat: '林緣草地、草原', size: 5.6, loco: 'walk',
+  desc: '全身覆蓋多層重疊甲殼的重型草食獸，鼻端一根巨大犄角、額上兩支短角。步伐緩慢沉重，遇到威脅時低頭以角衝撞。甲殼縫隙在入夜後透出琥珀色微光。',
+  mv: { walk: 1.1, trot: 2.6, run: 5.5, sprint: 8, turn: 1.0, accel: 2.4, hip: 1.32, stride: 1.05 },
+  pal: { pa: C3(0x4c4a56), pb: C3(0x9a9080), pc: C3(0xc89058), pg: [1, .62, .25], gi: 1.5, ptype: 1, irid: .15, bump: 1.8 },
+  rad: 1.6, eye: [0, .1, .2], ai: 'herd', gait: 'quad', pop: { n: 10, group: 3, habitat: 'meadow' },
+  build(lod) {
+    const o = {
+      front: [[0, 1.75], [.8, 1.85], [1.5, 1.8], [2.0, 1.6], [2.35, 1.4], [2.7, 1.25], [2.95, 1.2]],
+      tail: [[0, 1.75], [-.7, 1.68], [-1.3, 1.45], [-1.75, 1.2], [-2.05, 1.0]],
+      legs: [{ z: 1.35, x: .5, hy: 1.35, upper: .66, lower: .62, foot: .3, pole: -1, splay: .14 }, { z: -.45, x: .52, hy: 1.4, upper: .7, lower: .64, foot: .3, pole: 1, splay: .14 }],
+      profF: t => { let w = t < .5 ? .86 + .08 * Math.sin(t / .5 * Math.PI) : mix(.62, .36, sstep(.5, .85, t)); if (t > .9) w *= 1 - (t - .9) * 7; return [Math.max(w, .04), Math.max(w * .92, .04)]; },
+      profT: t => { const w = .72 * (1 - t) + .05; return [w, w * .9]; },
+      shapeF: (t, a) => 1 + .06 * Math.max(0, Math.cos(a)),
+      legR: t => (t < .1 ? .3 : t < .45 ? .22 : t < .85 ? .17 : .19),
+    };
+    const R = leggedRig(o); const cb = leggedMesh(R, o, lod);
+    // 背甲：沿脊椎由尾到肩一片片弧形甲殼（前後重疊），後緣有一道發光縫
+    const bones = [...R.tl.slice(1).reverse(), 'pelvis', ...R.fr.slice(1, 4)];
+    bones.forEach((b, i) => cb.rigid(b, g => {
+      const p = R.rig.b[R.rig.i(b)].pos, z = p[2];
+      const w = z >= 0 ? o.profF(Math.min(z / 2.95, 1))[0] : o.profT(Math.min(-z / 2.05, 1))[0], r = w * 1.12 + .04, L = .5 + w * .35;
+      g.sheet(lod ? 5 : 10, lod ? 2 : 3, (u, v) => { const ph = mix(.08, .92, u) * Math.PI; return { p: [Math.cos(ph) * r, p[1] + Math.sin(ph) * r * .96 + (1 - v) * .05, z - L * .45 + v * L + Math.sin(ph) * .08], col: [0, 0, 0, 1], aux: [10, 0, u, v] }; });
+      if (!lod) g.sheet(8, 1, (u, v) => { const ph = mix(.12, .88, u) * Math.PI, rr = r - .03; return { p: [Math.cos(ph) * rr, p[1] + Math.sin(ph) * rr * .96, z - L * .45 - .02 + v * .06], col: [0, 0, 0, 1], aux: [3, .5, 0, 0] }; });
+    }));
+    const head = R.fr[R.fr.length - 1];
+    cb.rigid(head, g => {
+      g.tube([[0, 1.42, 2.88], [0, 1.72, 3.1], [0, 2.02, 3.18], [0, 2.22, 3.12]], [.14, .09, .045, .008], lod ? 5 : 8, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] });
+      for (const sd of [-1, 1]) {
+        g.tube([[sd * .2, 1.58, 2.5], [sd * .34, 1.8, 2.44], [sd * .42, 1.95, 2.3]], [.065, .035, .006], lod ? 4 : 6, { col: () => [1, 0, 0, 1], aux: () => [13, 0, 0, 0] });
+        g.blob(1, q => ({ p: [sd * .3 + q[0] * .04, 1.42 + q[1] * .04, 2.6 + q[2] * .04], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
+      }
+    });
     return { rig: R.rig, geo: cb.finish(), R };
   },
 });

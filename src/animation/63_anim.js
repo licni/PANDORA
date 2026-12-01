@@ -124,7 +124,7 @@ const Anim = {
     P.solve(e.pos, qEuler(e.yaw, e.pitch, e.roll), s);
   },
   hover(e, sp, dt) {
-    const P = e.pose, s = e.scale, t = Frame.t * 55 + e.seed * 9;
+    const P = e.pose, s = e.scale, t = Frame.t * (sp.mv.hz || 55) + e.seed * 9;
     P.reset();
     for (const [n, sd, o] of [['wl0', -1, 0], ['wr0', 1, 0], ['wl1', -1, .6], ['wr1', 1, .6]]) P.set(P.rig.i(n), qAxis(AX.z, sd * Math.sin(t + o) * (e.perched ? .05 : .9)));
     P.set(P.rig.i('abd'), qAxis(AX.x, Math.sin(Frame.t * 2 + e.seed) * .1));

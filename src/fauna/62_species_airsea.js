@@ -32,7 +32,7 @@ regSpecies({
   desc: '能長途飛行的共生座騎，翼膜半透明且帶虹彩，尾端有數條發光尾帶。可騎乘，擅長振翅爬升與長距離滑翔。',
   mv: { cruise: 22, max: 46, min: 9, turn: 1.25, climb: 9, mass: 1, flap: 2.4, glide: .9 },
   pal: { pa: C3(0x3b5a8a), pb: C3(0xd8d0c4), pc: C3(0xb8a8ff), pg: [.5, .7, 1], gi: 1.3, ptype: 1, irid: .9, bump: .7, tr: 1.4 },
-  rad: 1.6, eye: [0, .15, .1], mount: [0, .42, .55], ai: 'flyer', pop: { n: 8, group: 1, habitat: 'islands' },
+  rad: 1.6, eye: [0, .15, .1], mount: [0, .42, .55], ai: 'flyer', pop: { n: 18, group: 1, habitat: 'islands' },
   build(lod) {
     return wyvern(lod, {
       s: 1, front: [[0, 0], [.6, .05], [1.15, .1], [1.55, .28], [1.95, .42], [2.45, .42], [2.95, .3]], tail: [[0, 0], [-.6, -.02], [-1.3, 0], [-2.0, .03], [-2.7, .06], [-3.3, .08]],
@@ -81,7 +81,7 @@ regSpecies({
   desc: '四片透明翅膀的授粉昆蟲，以極高頻率振翅，能在花前懸停，用長口器取食花蜜，夜間翅膀帶有微光。',
   mv: { cruise: 2.5, max: 7, min: 0, turn: 6, climb: 3, mass: .001 },
   pal: { pa: C3(0x2a4a5a), pb: C3(0xd8c060), pc: C3(0xb0f0ff), pg: [.4, 1, .9], gi: 1.5, ptype: 1, irid: 1, bump: .3, tr: 1.8 },
-  rad: .05, eye: [0, .006, .01], ai: 'insect', pop: { n: 14, group: 1, habitat: 'flowers' }, lod: { d1: 20, cull: 140 },
+  rad: .05, eye: [0, .006, .01], ai: 'insect', pop: { n: 36, group: 3, habitat: 'flowers' }, lod: { d1: 20, cull: 140 },
   build(lod) {
     const rig = new Rig(); rig.add('thorax', -1, [0, 0, 0]); rig.add('head', 'thorax', [0, .004, .03]); rig.add('abd', 'thorax', [0, 0, -.02]);
     for (const [n, sd, z] of [['wl0', -1, .008], ['wr0', 1, .008], ['wl1', -1, -.008], ['wr1', 1, -.008]]) rig.add(n, 'thorax', [sd * .01, .008, z]);
@@ -89,6 +89,35 @@ regSpecies({
     cb.sweep(['head', 'thorax', 'abd', [0, -.004, -.075]], lod ? 6 : 14, lod ? 6 : 10, t => { const r = t < .25 ? .009 : t < .4 ? .006 : .011 * Math.sin(Math.PI * Math.min(1, (t - .35) / .65)) + .002; return [r, r]; }, { col: (t) => [t > .4 ? .7 : 0, 0, 0, 1], aux: (t) => [10, t > .5 && (t * 12 % 1) < .3 ? .6 : 0, 0, 0] });
     cb.rigid('head', g => { g.tube([[0, .002, .04], [0, -.004, .07], [0, -.01, .085]], [.0015, .001, .0005], 4, { col: () => [0, 0, 0, 1], aux: () => [13, 0, 0, 0] }); for (const sd of [-1, 1]) g.blob(1, q => ({ p: [sd * .007 + q[0] * .005, .006 + q[1] * .005, .036 + q[2] * .005], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] })); });
     for (const [n, sd, L, ang] of [['wl0', -1, .075, .15], ['wr0', 1, .075, .15], ['wl1', -1, .06, .55], ['wr1', 1, .06, .55]]) cb.rigid(n, g => { const b = rig.b[rig.i(n)].pos; g.sheet(lod ? 3 : 6, lod ? 2 : 4, (u, v) => { const w = Math.sin(Math.PI * u) * .022 * (1 - u * .4); return { p: [b[0] + sd * u * L, b[1] + u * .01, b[2] - u * L * ang + (v - .5) * w], col: [0, 0, 0, 1], aux: [11, .7, u, v] }; }); });
+    return { rig, geo: cb.finish() };
+  },
+});
+/* ── 發光飛蛾 Lumen Moth：寬大半透明的翅膀、發光眼斑與翅脈、羽狀觸角；黃昏後才出來活動 ── */
+regSpecies({
+  id: 'glowmoth', name: '發光飛蛾', en: 'Lumen Moth', cat: '昆蟲及微型生物', habitat: '巨木森林、花叢（夜間）', size: .3, span: .46, loco: 'hover', noct: 1,
+  desc: '翅膀寬大半透明的夜行飛蛾，翅面有會發光的眼斑與翅脈。白天停在林下，黃昏後成群飛出，聚集在發光植物周圍緩慢拍翅。',
+  mv: { cruise: 1.3, max: 3.6, min: 0, turn: 3.2, climb: 1.6, mass: .003, hz: 13 },
+  pal: { pa: C3(0x3a2e4e), pb: C3(0x9a80c8), pc: C3(0x4a6aa8), pg: [.55, .8, 1], gi: 2.2, ptype: 1, irid: 1, bump: .3, tr: .9 },
+  rad: .12, eye: [0, .02, .03], ai: 'insect', pop: { n: 30, group: 3, habitat: 'flowers' }, lod: { d1: 30, cull: 220 },
+  build(lod) {
+    const rig = new Rig(); rig.add('thorax', -1, [0, 0, 0]); rig.add('head', 'thorax', [0, .006, .035]); rig.add('abd', 'thorax', [0, 0, -.025]);
+    for (const [n, sd, z] of [['wl0', -1, .01], ['wr0', 1, .01], ['wl1', -1, -.012], ['wr1', 1, -.012]]) rig.add(n, 'thorax', [sd * .014, .01, z]);
+    const cb = new CB(rig);
+    cb.sweep(['head', 'thorax', 'abd', [0, -.006, -.11]], lod ? 6 : 14, lod ? 6 : 10, t => { const r = t < .22 ? .014 : t < .38 ? .012 : .017 * Math.sin(Math.PI * Math.min(1, (t - .3) / .7)) + .003; return [r, r]; }, { col: t => [t > .4 ? .6 : .2, 0, 0, 1], aux: t => [9, t > .5 && (t * 10 % 1) < .25 ? .7 : 0, 0, 0] });
+    cb.rigid('head', g => {
+      for (const sd of [-1, 1]) {
+        g.blob(1, q => ({ p: [sd * .009 + q[0] * .007, .008 + q[1] * .007, .045 + q[2] * .007], col: [0, 0, 0, 1], aux: [12, 0, 0, 0] }));
+        g.tube([[sd * .005, .014, .048], [sd * .025, .04, .07], [sd * .045, .055, .08]], [.0018, .0014, .0008], 4, { col: () => [0, 0, 0, 1], aux: () => [14, .6, 0, 0] });
+        if (!lod) for (let k = 1; k < 6; k++) { const t = k / 6, b = [sd * (.005 + .04 * t), .014 + .041 * t, .048 + .032 * t]; g.tube([b, [b[0] + sd * .008, b[1] + .004, b[2] - .006]], [.0007, .0003], 3, { col: () => [0, 0, 0, 1], aux: () => [14, .6, 0, 0] }); }
+      }
+    });
+    // 前翅寬大、後翅較圓；每片翅膀上一個發光眼斑
+    for (const [n, sd, L, sw, ch, fore] of [['wl0', -1, .23, .25, .13, 1], ['wr0', 1, .23, .25, .13, 1], ['wl1', -1, .16, .75, .11, 0], ['wr1', 1, .16, .75, .11, 0]]) cb.rigid(n, g => {
+      const b = rig.b[rig.i(n)].pos;
+      g.sheet(lod ? 4 : 9, lod ? 3 : 6, (u, v) => { const c = Math.sin(Math.PI * (u * .82 + .18)) * ch * (1 - u * .15); return { p: [b[0] + sd * u * L, b[1] + u * .015 + Math.sin(v * Math.PI) * .004, b[2] - u * L * sw + (v - (fore ? .35 : .5)) * c], col: [0, 0, 0, 1], aux: [11, .85, u, v] }; });
+      const ep = [b[0] + sd * L * .62, b[1] + .013, b[2] - L * .62 * sw - (fore ? .012 : 0)], r0 = fore ? .02 : .016;
+      g.blob(1, q => ({ p: [ep[0] + q[0] * r0, ep[1] + q[1] * .003, ep[2] + q[2] * r0], col: [0, 0, 0, 1], aux: [3, 1, 0, 0] }));
+    });
     return { rig, geo: cb.finish() };
   },
 });
@@ -154,7 +183,7 @@ regSpecies({
   desc: '翼鰭寬大透明、帶有流動發光紋的魟類，成群在礁區上方滑翔般游動，以頭鰭把浮游生物導入口中。',
   mv: { cruise: 4, max: 11, min: 0, turn: .35, climb: 2, mass: 50, swim: 1, ray: 1 },
   pal: { pa: C3(0x2a3a6a), pb: C3(0xc0c8e8), pc: C3(0x8a9aff), pg: [.5, .6, 1], gi: 2, ptype: 1, irid: .8, bump: .5, tr: 1.6 },
-  rad: 6, eye: [0, .5, .3], ai: 'school', pop: { n: 6, group: 3, habitat: 'reefDeep' }, lod: { d1: 400, cull: 3000 },
+  rad: 6, eye: [0, .5, .3], ai: 'school', pop: { n: 15, group: 3, habitat: 'reefDeep' }, lod: { d1: 400, cull: 3000 },
   build(lod) {
     const s = 3.2, S = [[3.0, 0], [2.2, .05], [1.2, .1], [.2, .08], [-.8, .05], [-1.8, 0], [-3.2, 0], [-5.5, 0]].map(p => [p[0] * s, p[1] * s]);
     const R = swimRig({ spine: S, root: 3, fins: [{ z: 1.2 * s, x: .5 * s, y: 0, len: 4.4 * s, sweep: .55 }] });
@@ -205,7 +234,7 @@ regSpecies({
   desc: '近乎透明的鐘形水母，靠傘的收縮推進，細長觸手帶有藍紫色冷光，隨海流漂浮。',
   mv: { cruise: .5, max: 1.6, min: 0, turn: .8, climb: 1, mass: .5, pulse: 1.2 },
   pal: { pa: C3(0x8ab0ff), pb: C3(0xf0e0ff), pc: C3(0xb8c8ff), pg: [.55, .5, 1], gi: 2.4, ptype: 1, irid: 1, bump: 0, tr: 2, jelly: 1 },
-  rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 16, group: 4, habitat: 'reef' },
+  rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 40, group: 6, habitat: 'reef' },
   build(lod) { return jellyBody(lod, 1, 8, 3.2, 4); },
 });
 regSpecies({
@@ -213,7 +242,7 @@ regSpecies({
   desc: '以充氣的傘狀氣囊漂浮在空中的水母狀生物，緩慢升降，濾食空中浮游生物，夜晚群聚時發出粉紫色光芒。',
   mv: { cruise: .7, max: 2, min: 0, turn: .6, climb: 1, mass: .3, pulse: .8 },
   pal: { pa: C3(0xd8a0ff), pb: C3(0xfff0f8), pc: C3(0xffb0e8), pg: [1, .5, .9], gi: 2.4, ptype: 1, irid: 1, bump: 0, tr: 2, jelly: 1 },
-  rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 14, group: 5, habitat: 'islandsAir' },
+  rad: .7, eye: [0, -.2, 0], ai: 'drifter', pop: { n: 40, group: 6, habitat: 'islandsAir' },
   build(lod) { return jellyBody(lod, 1.1, 10, 2.6, 3); },
 });
 /* ── 人形探索者（玩家） ── */
