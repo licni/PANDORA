@@ -21,6 +21,7 @@ with sync_playwright() as p:
     page.wait_for_selector('#go:not([disabled])', timeout=90000)
     page.eval_on_selector('#go', 'el => el.click()')
     page.wait_for_timeout(4000)
+    page.keyboard.press('h')
 
     for sid in ids:
         res = page.evaluate('''(sid) => {

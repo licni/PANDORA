@@ -39,8 +39,8 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   // ── 沙 ──
   let bi: vec4f = biome(wp.xz);
   let st: f32 = bi.b;
-  var sand: vec3f = mix(vec3f(0.86, 0.83, 0.74), vec3f(0.10, 0.10, 0.11), sstep(0.25, 0.5, st) * (1.0 - sstep(0.75, 0.95, st)));
-  sand = mix(sand, vec3f(0.72, 0.62, 0.80), sstep(0.75, 0.95, st));
+  var sand: vec3f = mix(vec3f(0.74, 0.70, 0.64), vec3f(0.10, 0.10, 0.11), sstep(0.25, 0.5, st) * (1.0 - sstep(0.75, 0.95, st)));
+  sand = mix(sand, vec3f(0.62, 0.52, 0.72), sstep(0.75, 0.95, st));
   let rip: f32 = sin(dot(wp.xz, vec2f(0.9, 0.4)) + nz(wp.xz * 0.4).r * 6.0) * 0.5 + 0.5;
   sand = sand * (0.9 + 0.12 * rip * fade2) * (0.92 + 0.16 * gn.a);
   // 海床：珊瑚碎屑與藻斑
@@ -65,7 +65,10 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   // 暮光與夜晚：森林地表與草地的發光苔斑（青與紫兩種，成片分布）
   let spots: f32 = sstep(0.72, 0.84, nz(wp.xz * 0.6).g) * sstep(0.5, 0.85, nz(wp.xz * 0.05).b);
   let mossC: vec3f = mix(vec3f(0.05, 0.6, 0.8), vec3f(0.55, 0.15, 0.9), sstep(0.45, 0.6, nz(wp.xz * 0.02).r));
-  let em: vec3f = mossC * spots * max(m.z, 0.35 * (1.0 - sat(m.y * 1.4))) * g.sunC.w * (1.0 - rockAmt) * fade1 * 2.2;
+  var em: vec3f = mossC * spots * max(m.z, 0.35 * (1.0 - sat(m.y * 1.4))) * g.sunC.w * (1.0 - rockAmt) * fade1 * 2.2;
+  // 夜晚的發光沙灘：水線附近的濕沙上散布藍色光點
+  let shoreK: f32 = sstep(3.0, 0.2, wp.y - g.water.z) * sstep(-1.5, 0.0, wp.y - g.water.z) * sat(m.y * 1.4);
+  em = em + vec3f(0.1, 0.55, 1.0) * shoreK * sstep(0.62, 0.85, nz(wp.xz * 1.3).g) * g.sunC.w * fade1 * 1.8;
   return TM(c, N, rgh, em);
 }
 ` };

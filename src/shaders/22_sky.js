@@ -27,7 +27,9 @@ fn starField(rd: vec3f) -> vec3f {
 fn nebula(rd: vec3f) -> vec3f {
   let ax: vec3f = normalize(vec3f(0.3, 0.55, 0.78));
   let b: f32 = dot(rd, ax); let band: f32 = exp(-b * b * 9.0);
-  let q: vec2f = vec2f(atan2(rd.z, rd.x) * 3.0, rd.y * 6.0);
+  // 用投影到星系帶平面的座標取樣（atan2 會在正西方留下一條接縫）
+  let t1: vec3f = normalize(cross(ax, vec3f(0.0, 1.0, 0.0))); let t2: vec3f = cross(ax, t1);
+  let q: vec2f = vec2f(dot(rd, t1) * 4.0, dot(rd, t2) * 4.0 + b * 2.0);
   let n: f32 = fbmT(q * 9.0, 4); let n2: f32 = fbmT(q * 23.0 + vec2f(4.0, 1.0), 3);
   let dust: f32 = sstep(0.42, 0.62, n2);
   var c: vec3f = mix(vec3f(0.35, 0.12, 0.55), vec3f(0.05, 0.42, 0.55), sstep(0.35, 0.65, n)) * sstep(0.32, 0.72, n) * band;
@@ -45,7 +47,7 @@ fn aurora(rd: vec3f) -> vec3f {
     let k: f32 = sstep(0.5, 0.7, curtain) * (0.4 + 0.6 * str) * sstep(0.02, 0.12, rd.y) * sstep(0.7, 0.25, rd.y);
     acc = acc + mix(vec3f(0.1, 1.0, 0.55), vec3f(0.7, 0.2, 1.0), f32(i) / 6.0) * k;
   }
-  return acc * 0.06 * g.cld.z;
+  return acc * 0.045 * g.cld.z;
 }
 // 氣態巨行星（固定在天空）：緯向條紋、亂流、晨昏線、大氣邊緣光、環
 fn gasGiant(rd: vec3f, base: vec3f) -> vec3f {
@@ -230,7 +232,7 @@ fn frag(v: VOut) -> vec4f {
   let ph: f32 = mix(phaseM(mu, 0.6), phaseM(mu, -0.25), 0.3) * 4.0 + 0.4;
   for (var layer: i32 = 0; layer < 2; layer++) {
     var seg: vec2f = s1; if (layer == 1) { seg = s2; }
-    let t0: f32 = seg.x; let t1: f32 = min(min(seg.y, tEnd), t0 + select(5000.0, 22000.0, layer == 1));
+    let t0: f32 = seg.x; let t1: f32 = min(min(seg.y, tEnd), t0 + select(3200.0, 22000.0, layer == 1));
     if (t1 <= t0 || T < 0.02) { continue; }
     let n: i32 = select(steps / 2, steps, layer == 1);
     let dt: f32 = (t1 - t0) / f32(n);
@@ -238,7 +240,8 @@ fn frag(v: VOut) -> vec4f {
       if (i >= n || T < 0.02) { break; }
       let t: f32 = t0 + dt * (f32(i) + jit);
       let p: vec3f = ro + rd * t;
-      let d: f32 = cloudDens(p, sstep(6000.0, 14000.0, t));
+      // 從遠處平視時取樣太稀，會變成一塊塊方形：雲海超過約 2 km、積雲超過約 10 km 漸隱
+      let d: f32 = cloudDens(p, sstep(6000.0, 14000.0, t)) * select(sstep(3400.0, 1800.0, t), sstep(19000.0, 10000.0, t), layer == 1);
       if (d > 0.0005) {
         // 往太陽方向取兩點估計自遮蔽
         let l1: f32 = cloudDens(p + g.sun.xyz * 40.0, 1.0); let l2: f32 = cloudDens(p + g.sun.xyz * 160.0, 1.0);

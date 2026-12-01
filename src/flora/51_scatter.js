@@ -44,12 +44,12 @@ fk({ n: '灌木', build: mBush, pal: 'forest', cell: 64, dens: 24, maxD: 420, lo
 fk({ n: '感應蕨類', build: mFern, pal: 'fern', cell: 64, dens: 70, maxD: 260, lodD: 90, sc: [.7, 1.8], retract: 1, rule: (x, z, y, b, s) => b[0] > .25 && onLand(x, z, y) && s < .7 });
 fk({ n: '燈籠花', build: mGlowcap, pal: 'glowcap', cell: 64, dens: 14, maxD: 220, lodD: 70, rule: (x, z, y, b, s) => b[0] > .4 && onLand(x, z, y) });
 fk({ n: '捕食植物', build: mHungerbloom, pal: 'hunger', cell: 64, dens: 6, maxD: 220, lodD: 70, sc: [.9, 2], rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
-fk({ n: '夢幻花', build: mDreamflower, pal: 'dream', cell: 64, dens: 10, maxD: 260, lodD: 80, sc: [.8, 1.6], rule: (x, z, y, b, s) => onLand(x, z, y) && (b[1] > .25 || b[0] > .5) });
+fk({ n: '夢幻花', build: mDreamflower, pal: 'dream', cell: 64, dens: 24, maxD: 300, lodD: 80, sc: [.8, 1.8], rule: (x, z, y, b, s) => onLand(x, z, y) && (b[1] > .25 || b[0] > .5) });
 fk({ n: '螺旋植物', build: mSpiral, pal: 'spiral', cell: 64, dens: 8, maxD: 260, lodD: 80, sc: [.8, 1.6], retract: 2, rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
 fk({ n: '夜光草', build: (s, l) => mGrass(s, l), pal: 'grass', cell: 64, dens: 900, maxD: 75, lodD: 35, sc: [.7, 1.4], glowStep: 1, rule: (x, z, y, b, s) => onLand(x, z, y, .3) && s < .9 && !(flagAt(x, z) & 8 && y < 6) });
 fk({ n: '草原草', build: (s, l) => mGrass(s + 9, l, ATLAS_CELLS.grass, 1.1), pal: 'meadow', cell: 64, dens: 700, maxD: 90, lodD: 40, sc: [.8, 1.5], rule: (x, z, y, b, s) => b[0] < .35 && onLand(x, z, y, .5) && s < .6 });
 fk({ n: '火炬花', build: mTorch, pal: 'torch', cell: 64, dens: 120, maxD: 180, lodD: 60, rule: (x, z, y, b, s) => b[1] > .3 && onLand(x, z, y) });
-fk({ n: '紫花', build: (s, l) => mDreamflower(s + 3, l), pal: 'violet', cell: 64, dens: 60, maxD: 200, lodD: 60, sc: [.4, .7], rule: (x, z, y, b, s) => b[1] > .35 && onLand(x, z, y) });
+fk({ n: '紫花', build: (s, l) => mDreamflower(s + 3, l), pal: 'violet', cell: 64, dens: 150, maxD: 260, lodD: 70, sc: [.55, 1.1], rule: (x, z, y, b, s) => b[1] > .35 && onLand(x, z, y) });
 fk({ n: '發光菌類', build: mGlowFungi, pal: 'mush', cell: 64, dens: 30, maxD: 160, lodD: 50, rule: (x, z, y, b, s) => b[0] > .5 && onLand(x, z, y) });
 fk({ n: '分枝珊瑚', build: mCoralBranch, pal: 'coral', cell: 64, dens: 90, maxD: 260, lodD: 80, sc: [.8, 2.4], uw: 1, rule: (x, z, y, b, s) => y < -1.8 && y > -45 && b[3] > .2 });
 fk({ n: '暖色珊瑚', build: (s, l) => mCoralBranch(s + 7, l), pal: 'coralWarm', cell: 64, dens: 60, maxD: 240, lodD: 80, sc: [.8, 2], uw: 1, rule: (x, z, y, b, s) => y < -1.8 && y > -35 && b[3] > .3 });
@@ -148,7 +148,8 @@ const Flora = {
         if (d > maxD) continue;
         const key = k.id * 1e8 + (i + 5000) * 1e4 + (j + 5000);
         let ch = this.chunks.get(key);
-        if (!ch) { if (shadowK !== undefined || (!this.unlimited && built > 6 && performance.now() - t0 > 3)) continue; ch = this.gen(k, i, j); this.chunks.set(key, ch); built++; }
+        // 相機周圍 60 m 內的格子不受每幀產生量限制（傳送後近景植被立刻出現，不會排在遠方大樹後面）
+        if (!ch) { if (shadowK !== undefined || (d > 60 && !this.unlimited && built > 6 && performance.now() - t0 > 3)) continue; ch = this.gen(k, i, j); this.chunks.set(key, ch); built++; }
         ch.used = this.frame;
         if (!ch.n) continue;
         const gy = ch.y || 0;

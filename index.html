@@ -1371,6 +1371,7 @@ SHLIB.core = { code: /*wgsl*/`
 const PI: f32 = 3.14159265;
 fn sat(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }
 fn sat3(x: vec3f) -> vec3f { return clamp(x, vec3f(0.0), vec3f(1.0)); }
+fn sat2(x: vec2f) -> vec2f { return clamp(x, vec2f(0.0), vec2f(1.0)); }
 fn sstep(a: f32, b: f32, x: f32) -> f32 { let t: f32 = sat((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
 fn fmodp(x: f32, y: f32) -> f32 { return x - y * floor(x / y); }
 fn luma(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
@@ -1622,8 +1623,8 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   // ── 沙 ──
   let bi: vec4f = biome(wp.xz);
   let st: f32 = bi.b;
-  var sand: vec3f = mix(vec3f(0.86, 0.83, 0.74), vec3f(0.10, 0.10, 0.11), sstep(0.25, 0.5, st) * (1.0 - sstep(0.75, 0.95, st)));
-  sand = mix(sand, vec3f(0.72, 0.62, 0.80), sstep(0.75, 0.95, st));
+  var sand: vec3f = mix(vec3f(0.74, 0.70, 0.64), vec3f(0.10, 0.10, 0.11), sstep(0.25, 0.5, st) * (1.0 - sstep(0.75, 0.95, st)));
+  sand = mix(sand, vec3f(0.62, 0.52, 0.72), sstep(0.75, 0.95, st));
   let rip: f32 = sin(dot(wp.xz, vec2f(0.9, 0.4)) + nz(wp.xz * 0.4).r * 6.0) * 0.5 + 0.5;
   sand = sand * (0.9 + 0.12 * rip * fade2) * (0.92 + 0.16 * gn.a);
   // 海床：珊瑚碎屑與藻斑
@@ -1648,7 +1649,10 @@ fn terrainMaterial(wp: vec3f, N0: vec3f, m: vec4f, dist: f32) -> TM {
   // 暮光與夜晚：森林地表與草地的發光苔斑（青與紫兩種，成片分布）
   let spots: f32 = sstep(0.72, 0.84, nz(wp.xz * 0.6).g) * sstep(0.5, 0.85, nz(wp.xz * 0.05).b);
   let mossC: vec3f = mix(vec3f(0.05, 0.6, 0.8), vec3f(0.55, 0.15, 0.9), sstep(0.45, 0.6, nz(wp.xz * 0.02).r));
-  let em: vec3f = mossC * spots * max(m.z, 0.35 * (1.0 - sat(m.y * 1.4))) * g.sunC.w * (1.0 - rockAmt) * fade1 * 2.2;
+  var em: vec3f = mossC * spots * max(m.z, 0.35 * (1.0 - sat(m.y * 1.4))) * g.sunC.w * (1.0 - rockAmt) * fade1 * 2.2;
+  // 夜晚的發光沙灘：水線附近的濕沙上散布藍色光點
+  let shoreK: f32 = sstep(3.0, 0.2, wp.y - g.water.z) * sstep(-1.5, 0.0, wp.y - g.water.z) * sat(m.y * 1.4);
+  em = em + vec3f(0.1, 0.55, 1.0) * shoreK * sstep(0.62, 0.85, nz(wp.xz * 1.3).g) * g.sunC.w * fade1 * 1.8;
   return TM(c, N, rgh, em);
 }
 ` };
@@ -1704,7 +1708,9 @@ fn starField(rd: vec3f) -> vec3f {
 fn nebula(rd: vec3f) -> vec3f {
   let ax: vec3f = normalize(vec3f(0.3, 0.55, 0.78));
   let b: f32 = dot(rd, ax); let band: f32 = exp(-b * b * 9.0);
-  let q: vec2f = vec2f(atan2(rd.z, rd.x) * 3.0, rd.y * 6.0);
+  // 用投影到星系帶平面的座標取樣（atan2 會在正西方留下一條接縫）
+  let t1: vec3f = normalize(cross(ax, vec3f(0.0, 1.0, 0.0))); let t2: vec3f = cross(ax, t1);
+  let q: vec2f = vec2f(dot(rd, t1) * 4.0, dot(rd, t2) * 4.0 + b * 2.0);
   let n: f32 = fbmT(q * 9.0, 4); let n2: f32 = fbmT(q * 23.0 + vec2f(4.0, 1.0), 3);
   let dust: f32 = sstep(0.42, 0.62, n2);
   var c: vec3f = mix(vec3f(0.35, 0.12, 0.55), vec3f(0.05, 0.42, 0.55), sstep(0.35, 0.65, n)) * sstep(0.32, 0.72, n) * band;
@@ -1722,7 +1728,7 @@ fn aurora(rd: vec3f) -> vec3f {
     let k: f32 = sstep(0.5, 0.7, curtain) * (0.4 + 0.6 * str) * sstep(0.02, 0.12, rd.y) * sstep(0.7, 0.25, rd.y);
     acc = acc + mix(vec3f(0.1, 1.0, 0.55), vec3f(0.7, 0.2, 1.0), f32(i) / 6.0) * k;
   }
-  return acc * 0.06 * g.cld.z;
+  return acc * 0.045 * g.cld.z;
 }
 // 氣態巨行星（固定在天空）：緯向條紋、亂流、晨昏線、大氣邊緣光、環
 fn gasGiant(rd: vec3f, base: vec3f) -> vec3f {
@@ -1907,7 +1913,7 @@ fn frag(v: VOut) -> vec4f {
   let ph: f32 = mix(phaseM(mu, 0.6), phaseM(mu, -0.25), 0.3) * 4.0 + 0.4;
   for (var layer: i32 = 0; layer < 2; layer++) {
     var seg: vec2f = s1; if (layer == 1) { seg = s2; }
-    let t0: f32 = seg.x; let t1: f32 = min(min(seg.y, tEnd), t0 + select(5000.0, 22000.0, layer == 1));
+    let t0: f32 = seg.x; let t1: f32 = min(min(seg.y, tEnd), t0 + select(3200.0, 22000.0, layer == 1));
     if (t1 <= t0 || T < 0.02) { continue; }
     let n: i32 = select(steps / 2, steps, layer == 1);
     let dt: f32 = (t1 - t0) / f32(n);
@@ -1915,7 +1921,8 @@ fn frag(v: VOut) -> vec4f {
       if (i >= n || T < 0.02) { break; }
       let t: f32 = t0 + dt * (f32(i) + jit);
       let p: vec3f = ro + rd * t;
-      let d: f32 = cloudDens(p, sstep(6000.0, 14000.0, t));
+      // 從遠處平視時取樣太稀，會變成一塊塊方形：雲海超過約 2 km、積雲超過約 10 km 漸隱
+      let d: f32 = cloudDens(p, sstep(6000.0, 14000.0, t)) * select(sstep(3400.0, 1800.0, t), sstep(19000.0, 10000.0, t), layer == 1);
       if (d > 0.0005) {
         // 往太陽方向取兩點估計自遮蔽
         let l1: f32 = cloudDens(p + g.sun.xyz * 40.0, 1.0); let l2: f32 = cloudDens(p + g.sun.xyz * 160.0, 1.0);
@@ -2390,6 +2397,20 @@ fn frag(v: VOut) -> vec4f {
   let bl: vec3f = T2L(tB, uv, 0.0).rgb;
   let expo: f32 = g.amb.w;
   c = c * expo + bl * d.p.x;
+  // 光束：從畫面上每個點朝太陽（夜晚改為氣態巨行星）方向，對 Bloom 高亮做徑向取樣，
+  // 樹冠縫隙與雲隙的亮光會拖出一道道光束
+  if (d.q.x > 0.001 && uw < 0.5) {
+    let ld: vec3f = select(g.planet.xyz, g.sun.xyz, g.sun.y > -0.06);
+    let su: vec3f = worldToUV(g.cam.xyz + ld * 1000.0);
+    if (su.z > 0.0) {
+      let dv: vec2f = (su.xy - v.uv) * (1.0 / 24.0);
+      var tuv: vec2f = v.uv + dv * hash12(v.clip.xy + vec2f(g.misc.x));
+      var acc: vec3f = vec3f(0.0); var w: f32 = 1.0;
+      for (var i: i32 = 0; i < 24; i++) { tuv = tuv + dv; acc = acc + T2L(tB, sat2(tuv), 0.0).rgb * w; w = w * 0.94; }
+      let onS: f32 = sstep(1.3, 0.5, length(su.xy - 0.5));
+      c = c + acc * (d.q.x / 24.0) * onS;
+    }
+  }
   // 調色：色調、飽和度
   c = c * g.grade.rgb;
   let l: f32 = luma(c); c = max(mix(vec3f(l), c, g.grade.w), vec3f(0.0));
@@ -3600,12 +3621,12 @@ fk({ n: '灌木', build: mBush, pal: 'forest', cell: 64, dens: 24, maxD: 420, lo
 fk({ n: '感應蕨類', build: mFern, pal: 'fern', cell: 64, dens: 70, maxD: 260, lodD: 90, sc: [.7, 1.8], retract: 1, rule: (x, z, y, b, s) => b[0] > .25 && onLand(x, z, y) && s < .7 });
 fk({ n: '燈籠花', build: mGlowcap, pal: 'glowcap', cell: 64, dens: 14, maxD: 220, lodD: 70, rule: (x, z, y, b, s) => b[0] > .4 && onLand(x, z, y) });
 fk({ n: '捕食植物', build: mHungerbloom, pal: 'hunger', cell: 64, dens: 6, maxD: 220, lodD: 70, sc: [.9, 2], rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
-fk({ n: '夢幻花', build: mDreamflower, pal: 'dream', cell: 64, dens: 10, maxD: 260, lodD: 80, sc: [.8, 1.6], rule: (x, z, y, b, s) => onLand(x, z, y) && (b[1] > .25 || b[0] > .5) });
+fk({ n: '夢幻花', build: mDreamflower, pal: 'dream', cell: 64, dens: 24, maxD: 300, lodD: 80, sc: [.8, 1.8], rule: (x, z, y, b, s) => onLand(x, z, y) && (b[1] > .25 || b[0] > .5) });
 fk({ n: '螺旋植物', build: mSpiral, pal: 'spiral', cell: 64, dens: 8, maxD: 260, lodD: 80, sc: [.8, 1.6], retract: 2, rule: (x, z, y, b, s) => b[0] > .3 && onLand(x, z, y) });
 fk({ n: '夜光草', build: (s, l) => mGrass(s, l), pal: 'grass', cell: 64, dens: 900, maxD: 75, lodD: 35, sc: [.7, 1.4], glowStep: 1, rule: (x, z, y, b, s) => onLand(x, z, y, .3) && s < .9 && !(flagAt(x, z) & 8 && y < 6) });
 fk({ n: '草原草', build: (s, l) => mGrass(s + 9, l, ATLAS_CELLS.grass, 1.1), pal: 'meadow', cell: 64, dens: 700, maxD: 90, lodD: 40, sc: [.8, 1.5], rule: (x, z, y, b, s) => b[0] < .35 && onLand(x, z, y, .5) && s < .6 });
 fk({ n: '火炬花', build: mTorch, pal: 'torch', cell: 64, dens: 120, maxD: 180, lodD: 60, rule: (x, z, y, b, s) => b[1] > .3 && onLand(x, z, y) });
-fk({ n: '紫花', build: (s, l) => mDreamflower(s + 3, l), pal: 'violet', cell: 64, dens: 60, maxD: 200, lodD: 60, sc: [.4, .7], rule: (x, z, y, b, s) => b[1] > .35 && onLand(x, z, y) });
+fk({ n: '紫花', build: (s, l) => mDreamflower(s + 3, l), pal: 'violet', cell: 64, dens: 150, maxD: 260, lodD: 70, sc: [.55, 1.1], rule: (x, z, y, b, s) => b[1] > .35 && onLand(x, z, y) });
 fk({ n: '發光菌類', build: mGlowFungi, pal: 'mush', cell: 64, dens: 30, maxD: 160, lodD: 50, rule: (x, z, y, b, s) => b[0] > .5 && onLand(x, z, y) });
 fk({ n: '分枝珊瑚', build: mCoralBranch, pal: 'coral', cell: 64, dens: 90, maxD: 260, lodD: 80, sc: [.8, 2.4], uw: 1, rule: (x, z, y, b, s) => y < -1.8 && y > -45 && b[3] > .2 });
 fk({ n: '暖色珊瑚', build: (s, l) => mCoralBranch(s + 7, l), pal: 'coralWarm', cell: 64, dens: 60, maxD: 240, lodD: 80, sc: [.8, 2], uw: 1, rule: (x, z, y, b, s) => y < -1.8 && y > -35 && b[3] > .3 });
@@ -3704,7 +3725,8 @@ const Flora = {
         if (d > maxD) continue;
         const key = k.id * 1e8 + (i + 5000) * 1e4 + (j + 5000);
         let ch = this.chunks.get(key);
-        if (!ch) { if (shadowK !== undefined || (!this.unlimited && built > 6 && performance.now() - t0 > 3)) continue; ch = this.gen(k, i, j); this.chunks.set(key, ch); built++; }
+        // 相機周圍 60 m 內的格子不受每幀產生量限制（傳送後近景植被立刻出現，不會排在遠方大樹後面）
+        if (!ch) { if (shadowK !== undefined || (d > 60 && !this.unlimited && built > 6 && performance.now() - t0 > 3)) continue; ch = this.gen(k, i, j); this.chunks.set(key, ch); built++; }
         ch.used = this.frame;
         if (!ch.n) continue;
         const gy = ch.y || 0;
@@ -5610,7 +5632,7 @@ const VIEWPOINTS = [
   { n: '森林出生點', p: [-150, 3, 480], yaw: -.8, pitch: .05 },
   { n: '峽谷與浮空島', p: [560, 470, -980], yaw: .15, pitch: .02 },
   { n: '雲海之上', p: [300, 620, -1500], yaw: -.6, pitch: -.12 },
-  { n: '潟湖海岸', p: [-1080, 14, 260], yaw: 1.4, pitch: -.05 },
+  { n: '潟湖海岸', p: [-1210, 16, 240], yaw: 1.4, pitch: -.06 },
   { n: '珊瑚礁（水下）', p: [-1450, -9, 380], yaw: 1.2, pitch: -.15 },
   { n: '深海溝', p: [-3200, -320, 420], yaw: 1.5, pitch: -.3 },
   { n: '花海高原', p: [1900, 230, 1300], yaw: -2.4, pitch: -.02 },
@@ -6258,7 +6280,8 @@ function render() {
   GFX.pass({ target: B[0] }); GFX.draw(PIPE.bloomPre, FS, null, 1, new Float32Array([1 / Frame.w, 1 / Frame.h, ex, Player.underwater ? 1 : 0]), { tA: RT.hdr.color[0] });
   for (let i = 1; i < nb; i++) { GFX.pass({ target: B[i] }); GFX.draw(PIPE.bloomDown, FS, null, 1, new Float32Array([1 / B[i - 1].w, 1 / B[i - 1].h, 0, 0]), { tA: B[i - 1].color[0] }); }
   for (let i = nb - 1; i > 0; i--) { GFX.pass({ target: B[i - 1] }); GFX.draw(PIPE.bloomUp, FS, null, 1, new Float32Array([1 / B[i].w, 1 / B[i].h, .85, 0]), { tA: B[i].color[0] }); }
-  GFX.pass({ target: RT.ldr }); GFX.draw(PIPE.final, FS, null, 1, new Float32Array([.32, .38, 0, 0, 0, 0, 0, 0]), { tA: RT.hdr.color[0], tB: B[0].color[0] });
+  GFX.pass({ target: RT.ldr }); const shaft = Player.underwater ? 0 : (Sky.sun[1] > -.06 ? .55 + .9 * Sky.dusk : .35) * (1 - Sky.wCur.cov * .6);  // 光束強度：暮光最強
+  GFX.draw(PIPE.final, FS, null, 1, new Float32Array([.32, .38, 0, 0, shaft, 0, 0, 0]), { tA: RT.hdr.color[0], tB: B[0].color[0] });
   GFX.pass({ target: 'screen' }); GFX.draw(PIPE.fxaa, FS, null, 1, new Float32Array([1 / Frame.w, 1 / Frame.h, Q.fxaa, 0]), { tA: RT.ldr.color[0] });
   Hooks.late.forEach(f => f('render'));
   GFX.submit();

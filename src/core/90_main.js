@@ -161,7 +161,8 @@ function render() {
   GFX.pass({ target: B[0] }); GFX.draw(PIPE.bloomPre, FS, null, 1, new Float32Array([1 / Frame.w, 1 / Frame.h, ex, Player.underwater ? 1 : 0]), { tA: RT.hdr.color[0] });
   for (let i = 1; i < nb; i++) { GFX.pass({ target: B[i] }); GFX.draw(PIPE.bloomDown, FS, null, 1, new Float32Array([1 / B[i - 1].w, 1 / B[i - 1].h, 0, 0]), { tA: B[i - 1].color[0] }); }
   for (let i = nb - 1; i > 0; i--) { GFX.pass({ target: B[i - 1] }); GFX.draw(PIPE.bloomUp, FS, null, 1, new Float32Array([1 / B[i].w, 1 / B[i].h, .85, 0]), { tA: B[i].color[0] }); }
-  GFX.pass({ target: RT.ldr }); GFX.draw(PIPE.final, FS, null, 1, new Float32Array([.32, .38, 0, 0, 0, 0, 0, 0]), { tA: RT.hdr.color[0], tB: B[0].color[0] });
+  GFX.pass({ target: RT.ldr }); const shaft = Player.underwater ? 0 : (Sky.sun[1] > -.06 ? .55 + .9 * Sky.dusk : .35) * (1 - Sky.wCur.cov * .6);  // 光束強度：暮光最強
+  GFX.draw(PIPE.final, FS, null, 1, new Float32Array([.32, .38, 0, 0, shaft, 0, 0, 0]), { tA: RT.hdr.color[0], tB: B[0].color[0] });
   GFX.pass({ target: 'screen' }); GFX.draw(PIPE.fxaa, FS, null, 1, new Float32Array([1 / Frame.w, 1 / Frame.h, Q.fxaa, 0]), { tA: RT.ldr.color[0] });
   Hooks.late.forEach(f => f('render'));
   GFX.submit();

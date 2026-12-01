@@ -46,6 +46,20 @@ fn frag(v: VOut) -> vec4f {
   let bl: vec3f = T2L(tB, uv, 0.0).rgb;
   let expo: f32 = g.amb.w;
   c = c * expo + bl * d.p.x;
+  // 光束：從畫面上每個點朝太陽（夜晚改為氣態巨行星）方向，對 Bloom 高亮做徑向取樣，
+  // 樹冠縫隙與雲隙的亮光會拖出一道道光束
+  if (d.q.x > 0.001 && uw < 0.5) {
+    let ld: vec3f = select(g.planet.xyz, g.sun.xyz, g.sun.y > -0.06);
+    let su: vec3f = worldToUV(g.cam.xyz + ld * 1000.0);
+    if (su.z > 0.0) {
+      let dv: vec2f = (su.xy - v.uv) * (1.0 / 24.0);
+      var tuv: vec2f = v.uv + dv * hash12(v.clip.xy + vec2f(g.misc.x));
+      var acc: vec3f = vec3f(0.0); var w: f32 = 1.0;
+      for (var i: i32 = 0; i < 24; i++) { tuv = tuv + dv; acc = acc + T2L(tB, sat2(tuv), 0.0).rgb * w; w = w * 0.94; }
+      let onS: f32 = sstep(1.3, 0.5, length(su.xy - 0.5));
+      c = c + acc * (d.q.x / 24.0) * onS;
+    }
+  }
   // 調色：色調、飽和度
   c = c * g.grade.rgb;
   let l: f32 = luma(c); c = max(mix(vec3f(l), c, g.grade.w), vec3f(0.0));

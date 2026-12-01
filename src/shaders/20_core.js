@@ -6,6 +6,7 @@ SHLIB.core = { code: /*wgsl*/`
 const PI: f32 = 3.14159265;
 fn sat(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }
 fn sat3(x: vec3f) -> vec3f { return clamp(x, vec3f(0.0), vec3f(1.0)); }
+fn sat2(x: vec2f) -> vec2f { return clamp(x, vec2f(0.0), vec2f(1.0)); }
 fn sstep(a: f32, b: f32, x: f32) -> f32 { let t: f32 = sat((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
 fn fmodp(x: f32, y: f32) -> f32 { return x - y * floor(x / y); }
 fn luma(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
