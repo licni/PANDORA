@@ -111,15 +111,15 @@ fn vert(a: VIn) -> VOut {
 fn frag(v: VOut) -> vec4f { return shadeWater(v.wp, v.n, v.dep.x, v.crest, v.clip.xy, vec2f(0.0)); }` };
  // 河流與湖：世界座標網格，uv＝流向（每秒位移）
 PROGS.inland = {
-  vin: [['pos', 'vec3f'], ['uv', 'vec2f']], vout: [['wp', 'vec3f'], ['fl', 'vec2f'], ['dep', 'f32']], dr: ['lv', 'wl'], libs: ['watershade'],
+  vin: [['pos', 'vec3f'], ['uv', 'vec2f']], vout: [['wp', 'vec3f'], ['fl', 'vec2f'], ['dep', 'f32']], dr: ['lv', 'wl', 'ofs'], libs: ['watershade'],
   code: /*wgsl*/`
-fn vert(a: VIn) -> VOut { var o: VOut; let wp: vec3f = a.pos + vec3f(0.0, sin(g.water.y * 1.3 + a.pos.x * 0.2) * 0.03, 0.0); o.clip = g.vp * vec4f(wp, 1.0); o.wp = wp; o.fl = a.uv; o.dep = a.pos.y - terrH(a.pos.xz); return o; }
+fn vert(a: VIn) -> VOut { var o: VOut; let wp: vec3f = a.pos + d.ofs.xyz + vec3f(0.0, sin(g.water.y * 1.3 + a.pos.x * 0.2) * 0.03, 0.0); o.clip = g.vp * vec4f(wp, 1.0); o.wp = wp; o.fl = a.uv; o.dep = select(a.pos.y - terrH(a.pos.xz), d.ofs.w, d.ofs.w > 0.0); return o; }
 fn frag(v: VOut) -> vec4f { return shadeWater(v.wp, vec3f(0.0, 1.0, 0.0), v.dep, 0.0, v.clip.xy, v.fl); }` };
 // 瀑布：沿下落曲面的流動條紋、半透明、底部水霧另由粒子處理
 PROGS.waterfall = {
-  vin: VIN_STD, vout: [['wp', 'vec3f'], ['uv', 'vec2f'], ['a', 'f32']], libs: ['light'],
+  vin: VIN_STD, vout: [['wp', 'vec3f'], ['uv', 'vec2f'], ['a', 'f32']], libs: ['light'], dr: ['ofs'],
   code: /*wgsl*/`
-fn vert(a: VIn) -> VOut { var o: VOut; o.clip = g.vp * vec4f(a.pos, 1.0); o.wp = a.pos; o.uv = a.uv; o.a = a.col.a; return o; }
+fn vert(a: VIn) -> VOut { var o: VOut; let wp: vec3f = a.pos + d.ofs.xyz; o.clip = g.vp * vec4f(wp, 1.0); o.wp = wp; o.uv = a.uv; o.a = a.col.a; return o; }
 fn frag(v: VOut) -> vec4f {
   let t: f32 = g.cam.w;
   let s1: f32 = nzg(vec2f(v.uv.x * 40.0, v.uv.y * 6.0 - t * 2.2)).r; let s2: f32 = nzg(vec2f(v.uv.x * 90.0 + 3.0, v.uv.y * 14.0 - t * 3.5)).g;

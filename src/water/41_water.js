@@ -52,7 +52,7 @@ const Water = {
       this.inlandMeshes.push({ vb: GFX.vbuf(new Float32Array(V)), ib: GFX.ibuf(new Uint32Array(I)), count: I.length });
     }
   },
-  drawInland(pipe) { for (const m of this.inlandMeshes) GFX.draw(pipe, m, null, 1, new Float32Array([1, 0, 0, 0, 0, .35, .7, 1.6])); },
+  drawInland(pipe) { for (const m of this.inlandMeshes) GFX.draw(pipe, m, null, 1, new Float32Array([1, 0, 0, 0, 0, .35, .7, 1.6, 0, 0, 0, 0])); },
 };
 // 瀑布網格：由起點沿拋物線落下（寬度 w、落差 h），回傳 Geo
 function waterfallGeo(g, top, dir, w, h, curve = 1) {
