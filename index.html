@@ -5803,7 +5803,7 @@ const Preview = {
     } else {
       this.skin = false; this.ent = null; R.seed(7 + item.fk.id); this.geo = item.fk.build(11, 1); this.origin = [0, 0, 0];
     }
-    const b = this.geo.bounds(); this.C = [(b.mn[0] + b.mx[0]) / 2, (b.mn[1] + b.mx[1]) / 2, (b.mn[2] + b.mx[2]) / 2]; this.R = Math.max(b.mx[0] - b.mn[0], b.mx[1] - b.mn[1], b.mx[2] - b.mn[2]) * .62 + 1e-3;
+    const b = this.geo.bounds(); this.C = [(b.mn[0] + b.mx[0]) / 2, (b.mn[1] + b.mx[1]) / 2, (b.mn[2] + b.mx[2]) / 2]; this.R = Math.max(b.mx[0] - b.mn[0], b.mx[1] - b.mn[1], b.mx[2] - b.mn[2]) * .5 + 1e-3;
     this.tv = new Float32Array(this.geo.n * 6);
     const nt = this.geo.i.length / 3; this.order = new Uint32Array(nt); this.depth = new Float32Array(nt);
   },
