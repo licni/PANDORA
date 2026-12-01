@@ -81,6 +81,8 @@ class Geo {
   // 細分二十面體並位移：fn(單位向量) → {p, col, aux}
   blob(sub, fn) { const s = ico(sub), base = this.n; for (const p of s.V) { const o = fn(p); this.vert(o.p, null, o.uv || [0, 0], o.col || null, o.aux || null, o.jnt || null, o.wgt || null); } for (const f of s.F) this.i.push(base + f[0], base + f[1], base + f[2]); return this; }
   // 套用平移/旋轉/縮放到 from 之後的頂點
+  // 圓角盒（超橢球）：背包、裝備等硬物
+  box(c, h, col, aux = [10, 0, 0, 0]) { const e = .35; return this.blob(2, q => ({ p: [c[0] + Math.sign(q[0]) * Math.pow(Math.abs(q[0]), e) * h[0], c[1] + Math.sign(q[1]) * Math.pow(Math.abs(q[1]), e) * h[1], c[2] + Math.sign(q[2]) * Math.pow(Math.abs(q[2]), e) * h[2]], col, aux })); }
   xform(from, p, q, s = 1) {
     const S = this.S, v = this.v;
     for (let i = from; i < this.n; i++) {

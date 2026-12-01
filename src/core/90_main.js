@@ -210,6 +210,17 @@ async function boot() {
 }
 addEventListener('load', boot);
 // 除錯：擷取目前畫面成 PNG（WebGPU 從 LDR 目標讀回；WebGL2 直接讀畫布）
+// 測試用：不經 requestAnimationFrame 直接推進模擬（自動化測試在軟體繪圖環境下幀率極低時使用）
+window.__step = function (n, dt = 1 / 30, keys) {
+  if (keys) { Input.keys = new Set(keys); }
+  for (let i = 0; i < n; i++) {
+    Frame.dt = dt; Frame.t += dt; Frame.n++;
+    for (let k = 0; k < Math.round(dt / FIXED_DT); k++) Hooks.update.forEach(f => f(FIXED_DT));
+    Sky.update(dt, Cam.pos[1]); Water.update(dt); Player.frameUpdate(dt); Input.endFrame();
+    Cam.matrices(Frame.w / Frame.h); Lights.begin(); Hooks.lights.forEach(f => f());
+  }
+};
+window.__key = function (code) { Input.pressed.add(code); Input.keys.add(code); Player.action(code); };
 window.__capture = async function () {
   const c = document.createElement('canvas'); c.width = Frame.w; c.height = Frame.h; const x = c.getContext('2d');
   if (GFX.kind === 'webgpu') {

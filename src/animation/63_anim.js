@@ -151,6 +151,6 @@ const Anim = {
       P.set(r.i('spine'), qAxis(AX.x, .06 * k + Math.sin(t * 1.5) * .01)); P.set(r.i('head'), qAxis(AX.x, -(e.lookPitch || 0) * .5));
     }
     const bob = e.swimming ? 0 : Math.abs(Math.sin((e.wp || 0) * TAU)) * .04 * clamp(hs / 3, 0, 1) - (e.crouch || 0) * .35;
-    P.solve([e.pos[0], e.pos[1] + bob - (e.swimming ? .9 : 0), e.pos[2]], qEuler(e.yaw, e.swimming ? 0 : 0, 0), 1);
+    P.solve([e.pos[0], e.pos[1] + bob - (e.swimming && !e.diving ? .9 : 0), e.pos[2]], e.riding && e.rideQ ? e.rideQ : qEuler(e.yaw, e.diving ? e.pitch : 0, 0), 1);
   },
 };
