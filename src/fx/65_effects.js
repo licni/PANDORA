@@ -99,6 +99,7 @@ const Effects = {
   },
   R(a) { return (Math.random() - .5) * 2 * a; },
   splash(p, size) {
+    Audio3D.splash(p, size);
     const n = Math.min(80, 10 + size * 4), s = Math.max(.3, size);
     for (let k = 0; k < n; k++) { const a = Math.random() * TAU, r = Math.random(); this.emit([p[0] + Math.cos(a) * r * s * .5, p[1], p[2] + Math.sin(a) * r * s * .5], [Math.cos(a) * s * (.5 + r), s * (2 + Math.random() * 3), Math.sin(a) * s * (.5 + r)], .04 * s + .03, [.9, .95, 1, .9], 2, 1 + Math.random(), { grav: 9.8, drag: .2 }); }
     for (let k = 0; k < n / 3; k++) { const a = Math.random() * TAU; this.emit([p[0] + Math.cos(a) * s * .4, p[1] + .3, p[2] + Math.sin(a) * s * .4], [Math.cos(a) * s * .4, s * .3, Math.sin(a) * s * .4], s * .4 + .2, [.85, .9, .95, .35], 0, 2.5 + Math.random() * 2, { grow: s * .5, drag: 1.2 }); }
